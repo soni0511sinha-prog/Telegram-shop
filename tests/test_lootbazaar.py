@@ -287,6 +287,22 @@ class TestSeedOGPrices:
         "🍎 Apple App Store Code ₹5,000 (India)": "5000",
         "🕹️ PlayStation Store Code ₹2,000 (India)": "2000",
         "📦 Amazon India Gift Card ₹500": "500",
+        # Netflix all plans + more OTT (India)
+        "🎬 Netflix Standard 1 Month": "499",
+        "🎬 Netflix Premium 4K 1 Month": "649",
+        "🎬 JioHotstar Mobile 1 Month": "79",
+        "🎬 JioHotstar Premium 1 Month": "299",
+        "📺 SonyLIV Premium 1 Month": "399",
+        "📺 ZEE5 All Access 3 Months": "799",
+        # Software & VPN (India)
+        "💻 Microsoft 365 Personal 1 Year": "6899",
+        "🎨 Canva Pro 1 Year": "4000",
+        "🛡️ NordVPN 1 Year": "6249",
+        # Jio prepaid: MRP = plan price (face)
+        "📱 Jio Prepaid ₹299 · 28 Days": "299",
+        "📱 Jio Prepaid ₹349 · 28 Days (5G)": "349",
+        "📱 Jio Annual ₹3,599 · 365 Days": "3599",
+        "📱 Jio Data Booster ₹69 · 6GB": "69",
     }
 
     async def test_mrps_are_official_prices_and_sale_is_below(self):

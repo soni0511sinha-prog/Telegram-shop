@@ -74,6 +74,15 @@ _NAME_ICONS = (
     ("play store", "🛒"),
     ("app store", "🍎"),
     ("streaming", "🎬"),
+    ("jiohotstar", "🎬"),
+    ("hotstar", "🎬"),
+    ("sonyliv", "📺"),
+    ("zee5", "📺"),
+    ("jio", "📱"),
+    ("recharge", "📱"),
+    ("microsoft", "💻"),
+    ("canva", "🎨"),
+    ("nordvpn", "🛡️"),
 )
 
 

@@ -23,6 +23,12 @@ official app/store:
 - Streaming (India): Spotify ₹139/mo (₹1,390/yr), YouTube Premium prepaid
   ₹159/₹459/₹1,490, Netflix Mobile ₹149/Basic ₹199, Apple Music ₹139,
   Amazon Prime ₹299/mo
+- Netflix (India): Mobile ₹149 / Basic ₹199 / Standard ₹499 / Premium ₹649;
+  JioHotstar ₹79/₹299, SonyLIV Premium ₹399/mo, ZEE5 ₹799/3mo
+- Microsoft 365 Personal (India) ₹689/mo, ₹6,899/yr; Canva Pro ₹500/mo,
+  ₹4,000/yr; NordVPN 1-yr Basic ≈₹6,249 (US$64.68 before GST)
+- Jio prepaid (India): ₹299/28d, ₹349/28d 5G, ₹799/84d, ₹899/90d,
+  ₹3,599/365d, data booster ₹69/6GB — MRP = plan price (face)
 - Xbox Game Pass Ultimate (India) ₹1,089/mo; PS Plus Essential (India)
   ₹649/₹1,559/₹5,139
 Existing shops: ``python -m bot.seed --update-prices`` rewrites MRP+sale
@@ -132,6 +138,24 @@ CATALOG: list[tuple[str, list[tuple[str, str, str, str]]]] = [
         ("📦 Amazon Prime 1 Month", "299",
          "Amazon Prime for 1 month (India ₹299/mo): fast delivery, Prime Video, deals. Admin activates/delivers after purchase — DM an admin.",
          "Admin activates Amazon Prime for the buyer."),
+        ("🎬 Netflix Standard 1 Month", "499",
+         "Netflix Standard plan for 1 month (India ₹499/mo): Full HD on 2 screens. Delivered via profile/code as instructed by an admin — DM an admin after buying.",
+         "Admin delivers a Netflix Standard profile/code."),
+        ("🎬 Netflix Premium 4K 1 Month", "649",
+         "Netflix Premium plan for 1 month (India ₹649/mo): 4K Ultra HD + HDR on 4 screens. Delivered via profile/code as instructed by an admin — DM an admin after buying.",
+         "Admin delivers a Netflix Premium 4K profile/code."),
+        ("🎬 JioHotstar Mobile 1 Month", "79",
+         "JioHotstar Mobile plan for 1 month (India ₹79/mo): watch on phone. Delivered as account/subscription via an admin — DM an admin after buying.",
+         "Admin delivers a JioHotstar Mobile subscription."),
+        ("🎬 JioHotstar Premium 1 Month", "299",
+         "JioHotstar Premium for 1 month (India ₹299/mo): all devices, 4K, no ads. Delivered via an admin — DM an admin after buying.",
+         "Admin delivers a JioHotstar Premium subscription."),
+        ("📺 SonyLIV Premium 1 Month", "399",
+         "SonyLIV Premium for 1 month (India ₹399/mo): SonyLIV originals, TV shows and live sports on all devices. Delivered via an admin — DM an admin after buying.",
+         "Admin delivers a SonyLIV Premium subscription."),
+        ("📺 ZEE5 All Access 3 Months", "799",
+         "ZEE5 All Access for 3 months (India ₹799/3 months): premium shows, movies and TV on all devices. Delivered via an admin — DM an admin after buying.",
+         "Admin delivers a ZEE5 All Access subscription."),
     ]),
     ("🎮 Game Pass & PS Plus", [
         ("🎮 Xbox Game Pass Ultimate 1 Month", "1089",
@@ -149,6 +173,43 @@ CATALOG: list[tuple[str, list[tuple[str, str, str, str]]]] = [
         ("🕹️ PS Plus Essential 12 Months", "5139",
          "PlayStation Plus Essential for 12 months (India ₹5,139/yr — cheapest per month). India PSN account only. Delivered as a code in this bot.",
          "Stock value = PS Plus Essential 12-month code (India)."),
+    ]),
+    ("💻 Software & VPN", [
+        ("💻 Microsoft 365 Personal 1 Month", "689",
+         "Microsoft 365 Personal for 1 month (India ₹689/mo): Word, Excel, PowerPoint, Outlook + Copilot, 1 TB OneDrive. Delivered as a code/link in this bot (India account).",
+         "Stock value = Microsoft 365 Personal code/link."),
+        ("💻 Microsoft 365 Personal 1 Year", "6899",
+         "Microsoft 365 Personal for 1 year (India ₹6,899/yr): premium Office apps + Copilot, 1 TB OneDrive. Delivered as a code/link in this bot (India account).",
+         "Stock value = Microsoft 365 Personal code/link."),
+        ("🎨 Canva Pro 1 Month", "500",
+         "Canva Pro for 1 month (India ₹500/mo): premium templates, BG remover, brand kit. Delivered as an invite/activation in this bot — DM an admin if you need help activating.",
+         "Stock value = Canva Pro invite/activation link."),
+        ("🎨 Canva Pro 1 Year", "4000",
+         "Canva Pro for 1 year (India ₹4,000/yr). Delivered as an invite/activation in this bot.",
+         "Stock value = Canva Pro invite/activation link."),
+        ("🛡️ NordVPN 1 Year", "6249",
+         "NordVPN Basic for 1 year (official India-page price ≈₹6,249 = US$64.68 before GST): fast VPN on 10 devices. Delivered as a code/link in this bot.",
+         "Stock value = NordVPN activation code/link."),
+    ]),
+    ("📱 Jio Recharge", [
+        ("📱 Jio Prepaid ₹299 · 28 Days", "299",
+         "Jio prepaid recharge ₹299 for your Jio number: 1.5GB/day, unlimited calling, 28 days validity. After buying, DM an admin your Jio number — recharged within minutes (or admin stocks a Jio coupon PIN as the value).",
+         "Admin recharges the buyer's Jio number (buyer DMs the number after purchase)."),
+        ("📱 Jio Prepaid ₹349 · 28 Days (5G)", "349",
+         "Jio prepaid recharge ₹349: 2GB/day, unlimited calling, 28 days + Unlimited 5G on eligible plans/devices. After buying, DM an admin your Jio number.",
+         "Admin recharges the buyer's Jio number (buyer DMs the number after purchase)."),
+        ("📱 Jio Prepaid ₹799 · 84 Days", "799",
+         "Jio prepaid recharge ₹799: 1.5GB/day, unlimited calling, 84 days validity. After buying, DM an admin your Jio number.",
+         "Admin recharges the buyer's Jio number (buyer DMs the number after purchase)."),
+        ("📱 Jio Prepaid ₹899 · 90 Days", "899",
+         "Jio prepaid recharge ₹899: 2GB/day + 20GB extra, unlimited calling, 90 days, Unlimited 5G eligible. After buying, DM an admin your Jio number.",
+         "Admin recharges the buyer's Jio number (buyer DMs the number after purchase)."),
+        ("📱 Jio Annual ₹3,599 · 365 Days", "3599",
+         "Jio annual recharge ₹3,599: 2.5GB/day, unlimited calling, 365 days validity + Unlimited 5G eligible. One recharge for the whole year. After buying, DM an admin your Jio number.",
+         "Admin recharges the buyer's Jio number (buyer DMs the number after purchase)."),
+        ("📱 Jio Data Booster ₹69 · 6GB", "69",
+         "Jio data booster ₹69: extra 6GB data voucher for a Jio number with an active base plan. After buying, DM an admin your Jio number.",
+         "Admin applies the 6GB data booster to the buyer's Jio number."),
     ]),
     ("🎁 Gift Codes", [
         ("🎮 Steam Wallet Code ₹350", "350",

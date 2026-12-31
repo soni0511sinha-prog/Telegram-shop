@@ -37,8 +37,10 @@ pay exactly **30% less** than that. Telegram Premium OG = India App Store
 | | BGMI UC 60 (₹75) · 325 (₹380) · 660 (₹750) | ₹52 / ₹266 / ₹525 |
 | ⭐ Telegram Premium | 3 mo (₹957) · 6 mo (₹1,914) · 12 mo (₹2,399) — **redeem code/gift link** | ₹670 / ₹1,340 / ₹1,679 |
 | 💎 Discord | Nitro Basic 1M (₹289) · Nitro 1M (₹889) · 3M (₹2,667) · 12M (₹8,900) | ₹202 / ₹622 / ₹1,867 / ₹6,230 |
-| 🎬 Streaming & Music | Spotify 1M/12M · YouTube Premium 1M/12M · Netflix Mobile/Basic · Apple Music · Amazon Prime | from ₹97 |
+| 🎬 Streaming & Music | Netflix Mobile/Basic/Standard/Premium 4K · Spotify · YouTube Premium · JioHotstar · SonyLIV · ZEE5 · Apple Music · Amazon Prime | from ₹55 |
 | 🎮 Game Pass & PS Plus | Xbox Game Pass Ultimate 1M/3M · PS Plus Essential 1M/3M/12M (India) | from ₹454 |
+| 💻 Software & VPN | Microsoft 365 Personal 1M/1Y · Canva Pro 1M/1Y · NordVPN 1Y | from ₹350 |
+| 📱 Jio Recharge | Prepaid ₹299 (28d) · ₹349 5G (28d) · ₹799 (84d) · ₹899 (90d) · Annual ₹3,599 (365d) · Data Booster ₹69 — buyer DMs their Jio number to an admin | −30% on plan price |
 | 🎁 Gift Cards (face value) | 🛒 Google Play ₹100–₹2,000 · 🍎 Apple App Store ₹500–₹5,000 · 🕹️ PS Store ₹1,000–₹5,000 · 📦 Amazon.in ₹500/₹1,000 · Steam ₹350 | −30% on face value |
 
 Already deployed the old seed? Fix prices in place with
