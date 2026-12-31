@@ -20,6 +20,7 @@ from bot.misc.metrics import get_metrics
 from bot.misc.services import CryptoPayAPI, CryptoPayAPIError, send_stars_invoice, send_fiat_invoice
 from bot.misc.services.wallet import configured_coins, quote_crypto_amount, format_crypto, find_incoming_payment
 from bot.misc.services.admin_notify import notify_admins_about_purchase, admin_contacts_block
+from bot.misc.services.invoice import record_and_send_invoice
 from bot.misc.services.payment import _minor_units_for, payload_amount
 from bot.filters import ValidAmountFilter
 from bot.i18n import localize, esc
@@ -723,6 +724,25 @@ async def buy_item_callback_handler(call: CallbackQuery, state: FSMContext):
             ) + admins_block,
             parse_mode='HTML',
             reply_markup=simple_buttons(buttons),
+        )
+
+        # Automatic invoice: store the receipt and DM the buyer its PDF.
+        # Never raises, so it cannot fail a purchase that already succeeded.
+        await record_and_send_invoice(
+            call.bot,
+            user_id=user_id,
+            buyer_name=call.from_user.first_name or "",
+            buyer_username=call.from_user.username,
+            items=[{
+                "name": purchase_data['item_name'],
+                "price": purchase_data['price'],
+                "quantity": 1,
+                "values": [purchase_data['value']],
+                "unique_ids": [purchase_data['unique_id']],
+            }],
+            total=purchase_data['price'],
+            currency=EnvKeys.PAY_CURRENCY,
+            payment_method="balance",
         )
 
         # DM every admin about the sale (buyer/site admins excluded inside).

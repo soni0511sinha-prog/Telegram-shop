@@ -103,6 +103,10 @@ systemd + nginx (webhook mode) examples in [`deploy/`](deploy/).
   Postgres/Redis yourself, copy `.env.example` → `.env`, then
   `alembic upgrade head && python run.py` (see upstream docs below).
 
+📖 **New here?** Follow the friendly, step-by-step [**SETUP_GUIDE.md**](SETUP_GUIDE.md) —
+bot creation, install, stocking real codes, payment setup, testing, backups and
+troubleshooting, in order.
+
 ---
 
 
@@ -143,6 +147,10 @@ systemd + nginx (webhook mode) examples in [`deploy/`](deploy/).
   (from the bot **or** the web panel) everyone waiting is messaged once and unsubscribed.
 - **Payments** — CryptoPay (crypto), Telegram Stars, and Telegram Payments (fiat). Balance
   top‑up model; purchases are paid from balance. Processing is idempotent and transactional.
+- **Invoices** — every purchase automatically stores an invoice and DMs the buyer a
+  **PDF receipt** (invoice number, date, buyer, items, delivered codes, total, payment
+  status); buyers can re-download any past invoice from **Menu → My Invoices**. Invoice
+  failures never block a completed purchase.
 - **Reviews** — 1–5★ ratings with optional text, one per user per item.
 - **Referrals** — configurable commission on referred users' top‑ups.
 - **Roles (RBAC)** — 10 granular permission bits, built‑in `USER`/`ADMIN`/`OWNER` plus custom
@@ -573,6 +581,8 @@ blocked.
 #### Purchases & operation history
 
 **Purchases** lists everything you've bought (you can re‑view the delivered value).
+**My Invoices** (main menu) re‑sends the PDF invoice for any purchase — an invoice PDF is
+also sent automatically right after every single‑buy and cart checkout.
 **Operation history** is your money ledger — top‑ups, purchases, and referral credits.
 
 ![Purchases](assets/user_purchases.png)

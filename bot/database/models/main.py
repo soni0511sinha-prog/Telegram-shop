@@ -4,7 +4,7 @@ from typing import Optional
 
 from sqlalchemy import (
     Integer, String, BigInteger, ForeignKey, Text, Boolean,
-    DateTime, Numeric, Index, UniqueConstraint, CheckConstraint, func, select
+    DateTime, Numeric, Index, UniqueConstraint, CheckConstraint, func, select, JSON
 )
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from bot.database.main import Database
@@ -426,6 +426,35 @@ class StockSubscriptions(Database.BASE):
 
     def __str__(self):
         return f"sub u={self.user_id} item={self.item_id}"
+
+
+
+class Invoice(Database.BASE):
+    """One purchase invoice (PDF receipt) issued to a buyer.
+
+    ``items`` is a JSON snapshot so the PDF can be regenerated identically
+    forever: [{"name", "price" (str), "quantity", "values" [delivered codes],
+    "unique_ids"}]. Created for every successful single-buy and cart
+    checkout; buyers re-download them from "My Invoices".
+    """
+    __tablename__ = 'invoices'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[Optional[int]] = mapped_column(
+        BigInteger, ForeignKey('users.telegram_id', ondelete="SET NULL"), nullable=True, index=True)
+    items: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="INR")
+    payment_method: Mapped[str] = mapped_column(String(32), nullable=False, default="balance")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="paid")
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index('ix_invoices_user_created_id', 'user_id', 'created_at', 'id'),
+    )
+
+    def __str__(self):
+        return f"#{self.id}"
 
 
 async def register_models():

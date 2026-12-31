@@ -14,10 +14,13 @@ from bot.database.methods import (
 )
 from bot.database.methods.read import get_cart_count, invalidate_user_cache
 from bot.database.methods.lazy_queries import query_user_operations_history
+from bot.database.methods.invoice import get_user_invoices, get_invoice_for_user
 from bot.handlers.other import check_sub_channel, _parse_channel_username
 from bot.keyboards import main_menu, back, profile_keyboard, check_sub
 from bot.misc import EnvKeys
 from bot.misc.services.admin_notify import get_admin_contacts, format_admin_contacts
+from bot.misc.services.invoice import send_invoice_document, invoice_number, format_money
+from bot.keyboards.inline import simple_buttons
 from bot.misc.metrics import get_metrics
 from bot.i18n import localize
 from bot.logger_mesh import logger
@@ -184,6 +187,66 @@ async def admin_contacts_callback_handler(call: CallbackQuery, state: FSMContext
         if "message is not modified" not in str(e):
             raise
     await state.clear()
+
+
+def _invoice_date_label(value) -> str:
+    """Short date for an invoice button label ("31 Dec 2026") or ""."""
+    dt = value
+    if isinstance(dt, str):
+        try:
+            dt = datetime.datetime.fromisoformat(dt)
+        except ValueError:
+            return ""
+    return dt.strftime("%d %b %Y") if isinstance(dt, datetime.datetime) else ""
+
+
+@router.callback_query(F.data == "my_invoices")
+async def my_invoices_callback_handler(call: CallbackQuery, state: FSMContext):
+    """List the buyer's invoices; tapping one re-sends its PDF."""
+    invoices = await get_user_invoices(call.from_user.id, limit=10)
+    if not invoices:
+        text = localize("invoices.empty")
+        markup = back("back_to_menu")
+    else:
+        text = localize("invoices.title")
+        buttons = []
+        for inv in invoices:
+            label = f"🧾 {invoice_number(inv['id'])} · {format_money(inv['total'], inv.get('currency') or EnvKeys.PAY_CURRENCY)}"
+            when = _invoice_date_label(inv.get("created_at"))
+            if when:
+                label += f" · {when}"
+            buttons.append((label, f"invoice:{inv['id']}"))
+        buttons.append((localize("btn.back"), "back_to_menu"))
+        markup = simple_buttons(buttons)
+    try:
+        await call.message.edit_text(text, reply_markup=markup, parse_mode="HTML")
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            raise
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("invoice:"))
+async def invoice_download_handler(call: CallbackQuery, state: FSMContext):
+    """Re-send the PDF for one of the buyer's own invoices."""
+    try:
+        invoice_id = int(call.data.split(":", 1)[1])
+    except (ValueError, IndexError):
+        await call.answer(localize("invoices.not_found"), show_alert=True)
+        return
+    invoice = await get_invoice_for_user(invoice_id, call.from_user.id)
+    if not invoice:
+        await call.answer(localize("invoices.not_found"), show_alert=True)
+        return
+    sent = await send_invoice_document(
+        call.bot, call.from_user.id, invoice,
+        buyer_name=call.from_user.first_name if isinstance(call.from_user.first_name, str) else "",
+        buyer_username=call.from_user.username if isinstance(call.from_user.username, str) else "",
+    )
+    await call.answer(
+        localize("invoices.sent" if sent else "invoices.not_found"),
+        show_alert=not sent,
+    )
 
 
 @router.callback_query(F.data == "rules")

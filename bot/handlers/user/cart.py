@@ -17,6 +17,7 @@ from bot.misc import EnvKeys
 from bot.i18n import localize, esc
 from bot.database.methods.cache_utils import safe_create_task
 from bot.misc.services.admin_notify import notify_admins_about_purchase, admin_contacts_block
+from bot.misc.services.invoice import record_and_send_invoice
 
 router = Router()
 
@@ -371,6 +372,31 @@ async def cart_checkout_confirm_handler(call: CallbackQuery, state: FSMContext):
         ) + admins_block,
         parse_mode="HTML",
         reply_markup=_receipt_keyboard(results),
+    )
+
+    # Automatic invoice: store the receipt and DM the buyer its PDF.
+    # Never raises, so it cannot fail a checkout that already succeeded.
+    invoice_lines: dict[tuple, dict] = {}
+    for r in results:
+        line = invoice_lines.setdefault(
+            (r['item_name'], str(r['price'])),
+            {"name": r['item_name'], "price": r['price'], "quantity": 0,
+             "values": [], "unique_ids": []},
+        )
+        line["quantity"] += 1
+        if r.get('value') is not None:
+            line["values"].append(r['value'])
+        if r.get('unique_id') is not None:
+            line["unique_ids"].append(r['unique_id'])
+    await record_and_send_invoice(
+        call.bot,
+        user_id=user_id,
+        buyer_name=call.from_user.first_name or "",
+        buyer_username=call.from_user.username,
+        items=list(invoice_lines.values()),
+        total=total,
+        currency=EnvKeys.PAY_CURRENCY,
+        payment_method="balance",
     )
 
     # DM every admin about the sale (aggregated per item; no secrets inside).

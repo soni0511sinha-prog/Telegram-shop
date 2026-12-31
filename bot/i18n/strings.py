@@ -26,6 +26,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.pay.wallet": "👛 Кошелёк (адрес) — 10 мин",
         "btn.topup_custom": "✏️ Своя сумма",
         "btn.admin_contacts": "📩 Написать админу",
+        "btn.my_invoices": "🧾 Мои чеки",
 
         # === Admin Buttons (user management shortcuts) ===
         "btn.admin.view_profile": "👁 Посмотреть профиль",
@@ -369,6 +370,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "admin_notify.manual_delivery": "🎮 Ручная доставка: попросите покупателя прислать игровой UID / Character ID / номер телефона.",
         "purchase.admins_header": "📩 <b>Вопросы или нужно отправить UID? Напишите админу:</b>",
         "admin_contacts.title": "📩 <b>Админы {shop}</b>\nНажмите на имя, чтобы написать:",
+        "invoices.title": "🧾 <b>Ваши чеки</b>\nНажмите на чек, чтобы скачать PDF снова:",
+        "invoices.empty": "🧾 <b>Чеков пока нет</b>\nPDF-чек автоматически создаётся после каждой покупки.",
+        "invoices.caption": "🧾 Чек {number} · Итого {total}\nВаш платёжный документ — сохраните его.",
+        "invoices.sent": "Чек отправлен 📄",
+        "invoices.not_found": "Чек не найден.",
         "broadcast.preview": "👀 <b>Предпросмотр рассылки</b> — уйдёт {count} пользовател(ям):\n\n{preview}\n\nОтправить?",
         "broadcast.btn.confirm_send": "✅ Отправить всем",
         "broadcast.btn.cancel_draft": "✖ Отменить",
@@ -604,6 +610,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.pay.wallet": "👛 Crypto wallet (address) — 10 min",
         "btn.topup_custom": "✏️ Custom amount",
         "btn.admin_contacts": "📩 Contact admins",
+        "btn.my_invoices": "🧾 My Invoices",
 
         # === Admin Buttons (user management shortcuts) ===
         "btn.admin.view_profile": "👁 View profile",
@@ -947,6 +954,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "admin_notify.manual_delivery": "🎮 Manual delivery: ask the buyer to send their game UID / Character ID / mobile number.",
         "purchase.admins_header": "📩 <b>Questions or need to share your UID? DM an admin:</b>",
         "admin_contacts.title": "📩 <b>{shop} admins</b>\nTap a name to DM them:",
+        "invoices.title": "🧾 <b>Your invoices</b>\nTap an invoice to download the PDF again:",
+        "invoices.empty": "🧾 <b>No invoices yet</b>\nA PDF invoice is created automatically after every purchase.",
+        "invoices.caption": "🧾 Invoice {number} · Total {total}\nYour payment receipt — keep it safe.",
+        "invoices.sent": "Invoice sent 📄",
+        "invoices.not_found": "Invoice not found.",
         "broadcast.preview": "👀 <b>Broadcast preview</b> — will go to {count} user(s):\n\n{preview}\n\nSend it?",
         "broadcast.btn.confirm_send": "✅ Send to everyone",
         "broadcast.btn.cancel_draft": "✖ Cancel",
