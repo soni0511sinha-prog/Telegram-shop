@@ -14,8 +14,6 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-COMPOSE="docker compose"
-docker compose version >/dev/null 2>&1 || COMPOSE="docker-compose"
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
@@ -28,10 +26,19 @@ if ! command -v docker >/dev/null 2>&1; then
   $SUDO apt-get install -y -qq curl ca-certificates >/dev/null
   curl -fsSL https://get.docker.com | $SUDO sh >/dev/null
 fi
-if ! docker compose version >/dev/null 2>&1 && ! command -v docker-compose >/dev/null 2>&1; then
+docker info >/dev/null 2>&1 || die "Docker daemon is not running (or no permission: add your user to the docker group)."
+
+# Detect compose AFTER Docker is installed. get.docker.com ships the
+# `docker compose` plugin but no standalone `docker-compose` binary, so
+# detecting before the install locked COMPOSE onto a missing command
+# ("docker-compose: command not found") on fresh VPSes.
+if docker compose version >/dev/null 2>&1; then
+  COMPOSE="docker compose"
+elif command -v docker-compose >/dev/null 2>&1; then
+  COMPOSE="docker-compose"
+else
   die "Docker is installed but compose is missing. Install the docker-compose-plugin and re-run."
 fi
-docker info >/dev/null 2>&1 || die "Docker daemon is not running (or no permission: add your user to the docker group)."
 
 # ------------------------------------------------------------------- .env ----
 if [ ! -f .env ]; then
