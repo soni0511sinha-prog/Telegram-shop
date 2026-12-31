@@ -4,6 +4,12 @@ services:
   redis:
     image: redis:7-alpine
     command: redis-server --appendonly yes --requirepass "${REDIS_PASSWORD:-changeme_redis_pass}"
+    # The healthcheck expands $REDIS_PASSWORD inside the container ($$ escape),
+    # so the variable must exist in the container env — host-side interpolation
+    # in `command:` alone left it unset, the healthcheck fell back to
+    # changeme_redis_pass, got WRONGPASS, and redis stayed unhealthy forever.
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:-changeme_redis_pass}"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -11,6 +17,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+      start_period: 5s
     restart: unless-stopped
 
   db:
