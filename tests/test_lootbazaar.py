@@ -269,6 +269,24 @@ class TestSeedOGPrices:
         "💎 Discord Nitro Basic 1 Month": "289",
         "💎 Discord Nitro 1 Month": "889",
         "💎 Discord Nitro 12 Months": "8900",
+        # Streaming & music (official India prices, month/prepaid as sold)
+        "🎵 Spotify Premium 1 Month": "139",
+        "🎵 Spotify Premium 12 Months": "1390",
+        "▶️ YouTube Premium 1 Month": "159",
+        "▶️ YouTube Premium 12 Months": "1490",
+        "🎬 Netflix Mobile 1 Month": "149",
+        "🎬 Netflix Basic 1 Month": "199",
+        "🍎 Apple Music 1 Month": "139",
+        "📦 Amazon Prime 1 Month": "299",
+        # Game Pass / PS Plus (India)
+        "🎮 Xbox Game Pass Ultimate 1 Month": "1089",
+        "🕹️ PS Plus Essential 12 Months": "5139",
+        # Store codes: face value is the OG price
+        "🛒 Google Play (Play Store) Code ₹2,000": "2000",
+        "🍎 Apple App Store Code ₹1,000 (India)": "1000",
+        "🍎 Apple App Store Code ₹5,000 (India)": "5000",
+        "🕹️ PlayStation Store Code ₹2,000 (India)": "2000",
+        "📦 Amazon India Gift Card ₹500": "500",
     }
 
     async def test_mrps_are_official_prices_and_sale_is_below(self):
@@ -286,6 +304,22 @@ class TestSeedOGPrices:
         for name, og_price in self.OG_PRICES.items():
             final, _on_sale, _orig = effective_price(await get_item_info(name))
             assert final < Decimal(og_price), name
+
+    async def test_play_and_apple_store_codes_exist_at_all_denominations(self):
+        await seed_catalog()
+        async with Database().session() as s:
+            names = set((await s.execute(select(Goods.name))).scalars().all())
+        for expected in (
+            "🎁 Google Play Gift Card ₹100", "🎁 Google Play Gift Card ₹500",
+            "🛒 Google Play (Play Store) Code ₹200",
+            "🛒 Google Play (Play Store) Code ₹1,000",
+            "🛒 Google Play (Play Store) Code ₹2,000",
+            "🍎 Apple App Store Code ₹500 (India)",
+            "🍎 Apple App Store Code ₹1,000 (India)",
+            "🍎 Apple App Store Code ₹2,000 (India)",
+            "🍎 Apple App Store Code ₹5,000 (India)",
+        ):
+            assert expected in names, expected
 
     async def test_update_prices_fixes_tampered_prices(self):
         from bot.seed import update_prices

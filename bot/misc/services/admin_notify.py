@@ -33,7 +33,7 @@ _contacts_cache: dict[int, tuple[str, str | None, float]] = {}
 
 # Items whose delivery is usually manual (admin tops up by game ID) rather
 # than a code the bot already handed over.
-_MANUAL_DELIVERY_HINTS = ("diamond", "bgmi", " uc", "robux", "membership", "free fire")
+_MANUAL_DELIVERY_HINTS = ("diamond", "bgmi", " uc", "robux", "membership", "free fire", "netflix", "amazon prime")
 
 
 async def get_admin_ids() -> list[int]:

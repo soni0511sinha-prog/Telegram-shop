@@ -60,6 +60,20 @@ _NAME_ICONS = (
     ("game", "🎮"),
     ("diamond", "💎"),
     (" uc", "🎯"),
+    ("spotify", "🎵"),
+    ("youtube", "▶️"),
+    ("netflix", "🎬"),
+    ("apple music", "🍎"),
+    ("apple", "🍎"),
+    ("amazon prime", "📦"),
+    ("amazon", "📦"),
+    ("playstation", "🕹️"),
+    ("ps plus", "🕹️"),
+    ("xbox", "🎮"),
+    ("google play", "🛒"),
+    ("play store", "🛒"),
+    ("app store", "🍎"),
+    ("streaming", "🎬"),
 )
 
 

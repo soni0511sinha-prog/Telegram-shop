@@ -37,7 +37,9 @@ pay exactly **30% less** than that. Telegram Premium OG = India App Store
 | | BGMI UC 60 (₹75) · 325 (₹380) · 660 (₹750) | ₹52 / ₹266 / ₹525 |
 | ⭐ Telegram Premium | 3 mo (₹957) · 6 mo (₹1,914) · 12 mo (₹2,399) — **redeem code/gift link** | ₹670 / ₹1,340 / ₹1,679 |
 | 💎 Discord | Nitro Basic 1M (₹289) · Nitro 1M (₹889) · 3M (₹2,667) · 12M (₹8,900) | ₹202 / ₹622 / ₹1,867 / ₹6,230 |
-| 🎁 Gift Codes | Steam ₹350 · Google Play ₹100/₹500 (face value) | ₹245 / ₹70 / ₹350 |
+| 🎬 Streaming & Music | Spotify 1M/12M · YouTube Premium 1M/12M · Netflix Mobile/Basic · Apple Music · Amazon Prime | from ₹97 |
+| 🎮 Game Pass & PS Plus | Xbox Game Pass Ultimate 1M/3M · PS Plus Essential 1M/3M/12M (India) | from ₹454 |
+| 🎁 Gift Cards (face value) | 🛒 Google Play ₹100–₹2,000 · 🍎 Apple App Store ₹500–₹5,000 · 🕹️ PS Store ₹1,000–₹5,000 · 📦 Amazon.in ₹500/₹1,000 · Steam ₹350 | −30% on face value |
 
 Already deployed the old seed? Fix prices in place with
 `docker compose exec bot python -m bot.seed --update-prices`.
