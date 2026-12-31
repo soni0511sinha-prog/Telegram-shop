@@ -1,4 +1,4 @@
-# 🛍️ Telegram Shop Bot
+# 🛍️ LootBazaar (Telegram Shop Bot)
 
 A Telegram bot for selling **digital goods** (accounts, keys, licenses…): catalog and
 stock, cart, multiple payment methods, a role-based admin panel (in‑chat **and** web),
@@ -12,6 +12,80 @@ and optional Redis caching.
 
 > **Selling physical goods instead?** (inventory, shipping, delivery addresses) — use the
 > [Telegram Physical Goods Shop](https://github.com/interlumpen/Telegram-shop-Physical).
+
+---
+
+# 🛍️ LootBazaar — digital goods, 30% less
+
+This fork is branded **LootBazaar**: a ready-to-sell Telegram shop for game
+top-ups and premium subscriptions, priced **30% below MRP** (launch sale),
+with balance top-ups by card/Stars, CryptoBot invoices that expire in
+**10 minutes**, and direct **wallet-address crypto payments** that the bot
+detects automatically.
+
+## 🎮 Starter catalog (seeded on first boot)
+
+| Category | Items | From (30% off) |
+|---|---|---|
+| 🎮 Game Currency | Robux 80/400/800 · Free Fire Diamonds 100/310 · FF Weekly · BGMI UC 60/325/660 | ₹62 |
+| ⭐ Telegram Premium | 3 / 6 / 12 months — **delivered as an official redeem code / gift link** in-bot | ₹489 |
+| 💎 Discord | Nitro Basic, Nitro 1/3/12 months (gift codes) | ₹104 |
+| 🎁 Gift Codes | Steam Wallet ₹350 · Google Play ₹100/₹500 | ₹70 |
+
+- Full MRP → sale pricing is data-driven (`sale_percent=30`): end the launch
+  sale anytime via Admin → Goods → Manage discount.
+- Seeded stock values are placeholders (`LB-…-REPLACE-…`). **Replace them
+  with real codes** (Admin → Goods management → Add values to item) before
+  selling — buyers receive exactly the stored stock value.
+- 🎁 Launch promo: redeem **`LAUNCH30`** in Profile → Redeem code for ₹30
+  free balance (once per user; manage/delete in Admin → Promo codes).
+
+## 💸 Payments
+
+1. **CryptoBot (CryptoPay)** — hosted invoice, **expires in 10 min**
+   (`PAYMENT_TIME=600`), balance credited automatically on payment.
+2. **Wallet address (new)** — the bot shows YOUR address + an exact amount
+   (unique suffix so transfers can be attributed on a shared address),
+   valid **10 minutes** (`WALLET_PAYMENT_TIME=600`). Set e.g.
+   `USDT_TRC20_ADDRESS=…` + `USDT_RATE=83` (₹ per USDT; BTC/ETH/TON also
+   supported). “Check payment” verifies on-chain (TronGrid / Blockstream /
+   Toncenter / Etherscan) — no screenshots, no manual confirm. A background
+   sweep also credits paid invoices nobody tapped “Check” on, and expires
+   dead ones. See `.env.example` → “DIRECT WALLET PAYMENTS”.
+3. **Telegram Stars / Telegram Payments** — as upstream.
+
+Buyers pick a quick amount (₹50–₹2000) or type their own, then a method.
+
+## 📣 Broadcast (with preview)
+
+Admin → 📝 Broadcast: type the message → **preview** exactly as users will
+see it (HTML sanitized) → ✅ Send to everyone / ✖ Cancel. Progress and
+delivery stats as upstream; photo broadcasts are not included.
+
+## 🚀 Run it on a Linux VPS (one command)
+
+```bash
+git clone https://github.com/soni0511sinha-prog/Telegram-shop.git
+cd Telegram-shop
+TOKEN=123456:your-bot-token OWNER_ID=your-telegram-id ./install.sh
+```
+
+`install.sh` installs Docker if needed, generates `.env` with fresh secrets
+(panel password printed once), builds Postgres + Redis + bot, runs
+migrations, seeds the catalog, and waits for `/health`.
+Afterwards: replace placeholder stock, set `CRYPTO_PAY_TOKEN` (from
+[@send](https://t.me/send)) and/or wallet addresses in `.env`, restart with
+`docker compose up -d`. Handy: `make logs`, `make seed`, `make down`;
+systemd + nginx (webhook mode) examples in [`deploy/`](deploy/).
+
+- Admin panel: `http://127.0.0.1:9090` on the VPS — reach it over an SSH
+  tunnel (`ssh -L 9090:127.0.0.1:9090 user@vps`), never public by default.
+- Without Docker on a plain VPS: `pip install -r requirements.txt`, run
+  Postgres/Redis yourself, copy `.env.example` → `.env`, then
+  `alembic upgrade head && python run.py` (see upstream docs below).
+
+---
+
 
 ## 🎬 Demo
 

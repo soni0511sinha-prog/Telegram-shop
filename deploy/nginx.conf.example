@@ -1,0 +1,34 @@
+# Optional reverse proxy for webhook mode + admin panel.
+# The bot itself uses LONG POLLING by default — you only need this if you
+# set WEBHOOK_ENABLED=1 in .env (or want the admin panel on HTTPS).
+#
+# 1) Point your DNS A record at this VPS and get a cert:
+#      sudo apt install certbot python3-certbot-nginx
+#      sudo certbot --nginx -d shop.example.com
+# 2) Copy the server block below into /etc/nginx/sites-enabled/lootbazaar
+#    (certbot will adjust the ssl lines), then: sudo nginx -t && sudo systemctl reload nginx
+# 3) In .env set WEBHOOK_ENABLED=1, WEBHOOK_URL=https://shop.example.com
+#    and restart (docker compose up -d). The webhook listens on :8080
+#    INSIDE the container network mapping below — publish it only via nginx.
+#
+# Admin panel stays on 127.0.0.1:9090 (SSH tunnel access) unless you
+# deliberately proxy /admin/ too — if you do, set ADMIN_PASSWORD + SECRET_KEY
+# to strong values in .env (the bot refuses to start with defaults when exposed).
+
+server {
+    listen 80;
+    server_name shop.example.com;
+
+    # Telegram webhook only (own listener on WEBHOOK_PORT=8080 in the bot)
+    location /webhook {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 30s;
+    }
+
+    # Everything else: friendly redirect to the bot
+    location / {
+        return 302 https://t.me/YourBotUsername;
+    }
+}

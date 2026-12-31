@@ -228,6 +228,14 @@ class Payments(Database.BASE):
         BigInteger, ForeignKey('users.telegram_id', ondelete="SET NULL"), nullable=True, index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    # Direct-wallet invoices only: when the quoted address/amount stops being
+    # valid, and exactly what the buyer was told to send. Null for hosted
+    # invoices (CryptoPay/Stars/fiat), which carry their own expiry.
+    expires_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True)
+    crypto_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(24, 8), nullable=True)
+    crypto_currency: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+    wallet_address: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now())

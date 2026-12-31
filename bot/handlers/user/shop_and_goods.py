@@ -46,6 +46,34 @@ def _browsing_state_for(back_data: str):
     return None
 
 
+_NAME_ICONS = (
+    ("robux", "🤖"),
+    ("free fire", "🔥"),
+    ("bgmi", "🎯"),
+    ("telegram premium", "⭐"),
+    ("telegram", "⭐"),
+    ("nitro", "💎"),
+    ("discord", "💠"),
+    ("steam", "🎮"),
+    ("google play", "🎁"),
+    ("gift", "🎁"),
+    ("game", "🎮"),
+    ("diamond", "💎"),
+    (" uc", "🎯"),
+)
+
+
+def _decorate(name: str) -> str:
+    """Prefix a fitting icon to admin-created names that have none."""
+    if not name or not name[0].isalnum():
+        return name
+    lowered = name.lower()
+    for keyword, icon in _NAME_ICONS:
+        if keyword in lowered:
+            return f"{icon} {name}"
+    return name
+
+
 def _page_arg(raw: str) -> int | None:
     """Parse a page number out of callback_data. None if it is not a valid page."""
     try:
@@ -177,7 +205,7 @@ async def _show_categories_page(call: CallbackQuery, state: FSMContext, page: in
 
     markup = await lazy_paginated_keyboard(
         paginator=paginator,
-        item_text=lambda cat: cat,
+        item_text=lambda cat: _decorate(cat),
         item_callback=lambda cat: f"cat:{items_index[cat]}:{page}",
         page=page,
         back_cb="back_to_menu",
@@ -225,7 +253,7 @@ async def _show_goods_page(call: CallbackQuery, state: FSMContext,
 
     markup = await lazy_paginated_keyboard(
         paginator=paginator,
-        item_text=lambda item: item,
+        item_text=lambda item: _decorate(item),
         item_callback=lambda item: f"itm:{items_index[item]}:{page}",
         page=page,
         back_cb=f"categories-page_{cat_page}",
@@ -375,7 +403,7 @@ async def _show_search_page(target, state: FSMContext, query: str, page: int):
     items_index = {item: i for i, item in enumerate(page_items)}
     markup = await lazy_paginated_keyboard(
         paginator=paginator,
-        item_text=lambda item: item,
+        item_text=lambda item: _decorate(item),
         item_callback=lambda item: f"sitm:{items_index[item]}:{page}",
         page=page,
         back_cb="shop",

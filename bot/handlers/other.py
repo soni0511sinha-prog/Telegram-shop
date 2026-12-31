@@ -46,7 +46,12 @@ def _any_payment_method_enabled() -> bool:
     cryptopay_ok = bool(EnvKeys.CRYPTO_PAY_TOKEN)
     tg_stars_ok = bool(EnvKeys.STARS_PER_VALUE)
     tg_pay_ok = bool(EnvKeys.TELEGRAM_PROVIDER_TOKEN)
-    return cryptopay_ok or tg_stars_ok or tg_pay_ok
+    try:
+        wallet_coins = EnvKeys.wallet_coins()
+    except Exception:
+        wallet_coins = None
+    wallet_ok = isinstance(wallet_coins, dict) and bool(wallet_coins)
+    return cryptopay_ok or tg_stars_ok or tg_pay_ok or wallet_ok
 
 
 def _parse_channel_username() -> str | None:

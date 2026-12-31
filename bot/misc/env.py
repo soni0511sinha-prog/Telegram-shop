@@ -47,15 +47,41 @@ class EnvKeys(ABC):
     REDIS_DB: Final = int(_get_optional("REDIS_DB", "0"))
     REDIS_PASSWORD: Final = _get_optional("REDIS_PASSWORD", "")
 
+    # Shop identity (shown in the welcome card, admin panel and receipts)
+    SHOP_NAME: Final = _get_optional("SHOP_NAME", "LootBazaar") or "LootBazaar"
+    # Seed the starter catalog (Robux / Nitro / Premium / game currency…)
+    # on first boot when the catalog is still empty. Idempotent.
+    SEED_CATALOG: Final = _get_optional("SEED_CATALOG", "1")
+
     # Payments
     TELEGRAM_PROVIDER_TOKEN: Final = _get_optional("TELEGRAM_PROVIDER_TOKEN", "")
     CRYPTO_PAY_TOKEN: Final = _get_optional("CRYPTO_PAY_TOKEN", "")
     STARS_PER_VALUE: Final = float(_get_optional("STARS_PER_VALUE", "0.91"))
     REFERRAL_PERCENT: Final = int(_get_optional("REFERRAL_PERCENT", "0"))
-    PAY_CURRENCY: Final = _get_optional("PAY_CURRENCY", "RUB")
-    PAYMENT_TIME: Final = int(_get_optional("PAYMENT_TIME", "1800"))
-    MIN_AMOUNT: Final = int(_get_optional("MIN_AMOUNT", "20"))
+    PAY_CURRENCY: Final = _get_optional("PAY_CURRENCY", "INR")
+    # Crypto invoice lifetime: 10 minutes by default.
+    PAYMENT_TIME: Final = int(_get_optional("PAYMENT_TIME", "600"))
+    MIN_AMOUNT: Final = int(_get_optional("MIN_AMOUNT", "10"))
     MAX_AMOUNT: Final = int(_get_optional("MAX_AMOUNT", "10000"))
+
+    # Direct wallet payments: the buyer sends crypto to YOUR address and the
+    # bot auto-detects it. Each coin needs a non-empty address AND a rate
+    # (how many PAY_CURRENCY units 1 coin is worth). USDT here means
+    # USDT on Tron (TRC20) — the cheapest/fastest rail for INR shops.
+    # Wallet invoices expire after WALLET_PAYMENT_TIME seconds (10 min).
+    WALLET_PAYMENT_TIME: Final = int(_get_optional("WALLET_PAYMENT_TIME", "600"))
+    USDT_TRC20_ADDRESS: Final = _get_optional("USDT_TRC20_ADDRESS", "")
+    USDT_RATE: Final = _get_optional("USDT_RATE", "")
+    BTC_ADDRESS: Final = _get_optional("BTC_ADDRESS", "")
+    BTC_RATE: Final = _get_optional("BTC_RATE", "")
+    ETH_ADDRESS: Final = _get_optional("ETH_ADDRESS", "")
+    ETH_RATE: Final = _get_optional("ETH_RATE", "")
+    TON_ADDRESS: Final = _get_optional("TON_ADDRESS", "")
+    TON_RATE: Final = _get_optional("TON_RATE", "")
+    # Optional API keys that raise explorer rate limits (auto-check works
+    # without them, just slower). Etherscan is REQUIRED for ETH auto-check.
+    TRONGRID_API_KEY: Final = _get_optional("TRONGRID_API_KEY", "")
+    ETHERSCAN_API_KEY: Final = _get_optional("ETHERSCAN_API_KEY", "")
 
     # Links / UI
     CHANNEL_URL: Final = _get_optional("CHANNEL_URL", "")
@@ -93,6 +119,35 @@ class EnvKeys(ABC):
     PAYMENTS_RETENTION_DAYS: Final = int(_get_optional("PAYMENTS_RETENTION_DAYS", "90"))
 
     DATABASE_URL: Final = f"postgresql+asyncpg://{POSTGRES_USER}:{quote_plus(POSTGRES_PASSWORD)}@{POSTGRES_HOST}:{DB_PORT}/{POSTGRES_DB}"
+
+    @classmethod
+    def wallet_coins(cls) -> dict:
+        """Direct-wallet coins the shop accepts: {coin: (address, rate)}.
+
+        A coin is offered only when BOTH its address and its rate are set and
+        the rate parses to a positive number — a half-configured coin must
+        never be shown to buyers (money would arrive with no price attached).
+        USDT means USDT-TRC20.
+        """
+        specs = (
+            ("USDT", cls.USDT_TRC20_ADDRESS, cls.USDT_RATE),
+            ("BTC", cls.BTC_ADDRESS, cls.BTC_RATE),
+            ("ETH", cls.ETH_ADDRESS, cls.ETH_RATE),
+            ("TON", cls.TON_ADDRESS, cls.TON_RATE),
+        )
+        coins: dict = {}
+        for coin, address, rate in specs:
+            address = str(address or "").strip()
+            if not address:
+                continue
+            try:
+                rate_dec = float(str(rate).strip())
+            except (TypeError, ValueError):
+                continue
+            if rate_dec <= 0:
+                continue
+            coins[coin] = (address, rate_dec)
+        return coins
 
     @classmethod
     def panel_is_exposed(cls) -> bool:

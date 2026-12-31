@@ -31,9 +31,19 @@ def _cancel_keyboard():
     return simple_buttons([(localize("broadcast.btn.cancel"), "cancel_broadcast")])
 
 
+def _preview_keyboard():
+    """Confirm/cancel buttons under the broadcast preview."""
+    return simple_buttons(
+        [
+            (localize("broadcast.btn.confirm_send"), "broadcast_confirm"),
+            (localize("broadcast.btn.cancel_draft"), "broadcast_cancel_draft"),
+        ]
+    )
+
+
 @router.callback_query(F.data == "send_message", HasPermissionFilter(permission=Permission.BROADCAST))
 async def send_message_callback_handler(call: CallbackQuery, state: FSMContext):
-    """Beginning of mailing"""
+    """Beginning of mailing: ask for the message text."""
     await call.message.edit_text(
         localize("broadcast.prompt"),
         reply_markup=back("console"),
@@ -43,85 +53,34 @@ async def send_message_callback_handler(call: CallbackQuery, state: FSMContext):
 
 @router.message(BroadcastFSM.waiting_message, F.text)
 async def broadcast_messages(message: Message, state: FSMContext):
-    """Executing mailing with progress bar"""
+    """Receive the draft, sanitize it and show a preview with Confirm/Cancel.
+
+    Nothing is sent to users at this stage — the admin confirms first, so a
+    typo cannot blast the whole user base.
+    """
     admin_id = message.from_user.id
 
     if admin_id in broadcast_managers:
         await message.answer(localize("broadcast.already_running"))
         return
-    broadcast_managers[admin_id] = None
 
     try:
-        # Validate broadcast message
         broadcast_msg = BroadcastMessage(
             text=message.text,
             parse_mode="HTML"
         )
-
-        # Sanitize HTML if needed
         safe_text = sanitize_html(broadcast_msg.text) if broadcast_msg.parse_mode == "HTML" else broadcast_msg.text
 
         users = await get_all_users()
         user_ids = [int(row[0]) for row in users]
 
         await message.delete()
-
-        # Create a progress message
-        progress_msg = await message.answer(
-            localize("broadcast.creating", ids=len(user_ids)),
-            reply_markup=_cancel_keyboard()
+        await state.update_data(broadcast_text=safe_text, broadcast_total=len(user_ids))
+        await message.answer(
+            localize("broadcast.preview", count=len(user_ids), preview=safe_text),
+            reply_markup=_preview_keyboard(),
         )
-
-        # Progress update function
-        async def update_progress(stats: BroadcastStats):
-            progress = (stats.sent + stats.failed + stats.blocked) / stats.total * 100
-
-            try:
-                await progress_msg.edit_text(
-                    localize("broadcast.progress",
-                             progress=progress,
-                             sent=stats.sent,
-                             total=stats.total,
-                             failed=stats.failed,
-                             time=int((datetime.now() - stats.start_time).total_seconds())),
-                    reply_markup=_cancel_keyboard()
-                )
-            except (TelegramBadRequest, TelegramForbiddenError) as e:
-                await log_audit("broadcast_progress_fail", level="WARNING", details=str(e))
-
-        # Start the mailing at the manager's default Telegram-safe pace.
-        manager = BroadcastManager(bot=message.bot)
-        broadcast_managers[admin_id] = manager
-
-        stats = await manager.broadcast(
-            user_ids=user_ids,
-            text=safe_text,
-            reply_markup=close(),
-            parse_mode=str(broadcast_msg.parse_mode),
-            progress_callback=update_progress
-        )
-
-        # Final message
-        duration = int(stats.duration) if stats.duration else 0
-        try:
-            await progress_msg.edit_text(
-                localize("broadcast.done",
-                         total=stats.total,
-                         sent=stats.sent,
-                         failed=stats.failed,
-                         blocked=stats.blocked,
-                         success=f"{stats.success_rate:.1f}",
-                         duration=duration),
-                reply_markup=back("send_message")
-            )
-        except TelegramBadRequest as e:
-            # "message is not modified" etc. — the broadcast itself succeeded.
-            await log_audit("broadcast_final_edit_fail", level="WARNING", details=str(e))
-
-        # Logging
-        admin_name = caller_name(message)
-        await log_audit("broadcast_sent", user_id=admin_id,
-                        details=f"admin={admin_name}, delivered={stats.sent}/{stats.total}, duration={duration}s")
+        await state.set_state(BroadcastFSM.waiting_confirm)
 
     except Exception as e:
         await message.answer(
@@ -129,10 +88,108 @@ async def broadcast_messages(message: Message, state: FSMContext):
             reply_markup=back("send_message")
         )
         await log_audit("broadcast_error", level="ERROR", user_id=admin_id, details=str(e))
+        await state.clear()
 
+
+async def _execute_broadcast(admin_id: int, safe_text: str, progress_msg, admin_name: str, bot=None):
+    """Send ``safe_text`` to every user, editing ``progress_msg`` as it goes."""
+    users = await get_all_users()
+    user_ids = [int(row[0]) for row in users]
+
+    try:
+        await progress_msg.edit_text(
+            localize("broadcast.creating", ids=len(user_ids)),
+            reply_markup=_cancel_keyboard()
+        )
+    except (TelegramBadRequest, TelegramForbiddenError) as e:
+        # A stale/uneditable preview message must not abort the send itself.
+        await log_audit("broadcast_progress_fail", level="WARNING", details=str(e))
+
+    async def update_progress(stats: BroadcastStats):
+        progress = (stats.sent + stats.failed + stats.blocked) / stats.total * 100 if stats.total else 0
+
+        try:
+            await progress_msg.edit_text(
+                localize("broadcast.progress",
+                         progress=progress,
+                         sent=stats.sent,
+                         total=stats.total,
+                         failed=stats.failed,
+                         time=int((datetime.now() - stats.start_time).total_seconds())),
+                reply_markup=_cancel_keyboard()
+            )
+        except (TelegramBadRequest, TelegramForbiddenError) as e:
+            await log_audit("broadcast_progress_fail", level="WARNING", details=str(e))
+
+    manager = BroadcastManager(bot=bot or getattr(progress_msg, "bot", None))
+    broadcast_managers[admin_id] = manager
+
+    stats = await manager.broadcast(
+        user_ids=user_ids,
+        text=safe_text,
+        reply_markup=close(),
+        parse_mode="HTML",
+        progress_callback=update_progress
+    )
+
+    duration = int(stats.duration) if stats.duration else 0
+    try:
+        await progress_msg.edit_text(
+            localize("broadcast.done",
+                     total=stats.total,
+                     sent=stats.sent,
+                     failed=stats.failed,
+                     blocked=stats.blocked,
+                     success=f"{stats.success_rate:.1f}",
+                     duration=duration),
+            reply_markup=back("send_message")
+        )
+    except TelegramBadRequest as e:
+        await log_audit("broadcast_final_edit_fail", level="WARNING", details=str(e))
+
+    await log_audit("broadcast_sent", user_id=admin_id,
+                    details=f"admin={admin_name}, delivered={stats.sent}/{stats.total}, duration={duration}s")
+
+
+@router.callback_query(F.data == "broadcast_confirm", HasPermissionFilter(permission=Permission.BROADCAST))
+async def confirm_broadcast_handler(call: CallbackQuery, state: FSMContext):
+    """Admin tapped Confirm on the preview — actually send it now."""
+    admin_id = call.from_user.id
+
+    if admin_id in broadcast_managers:
+        await call.answer(localize("broadcast.already_running"), show_alert=True)
+        return
+
+    data = await state.get_data()
+    safe_text = data.get("broadcast_text")
+    if not safe_text:
+        await call.answer(localize("broadcast.warning"), show_alert=True)
+        await state.clear()
+        return
+
+    # Reserve the slot before any await that could re-enter.
+    broadcast_managers[admin_id] = None
+    try:
+        await _execute_broadcast(admin_id, safe_text, call.message, caller_name(call), bot=call.bot)
+    except Exception as e:
+        await call.message.edit_text(
+            localize("errors.invalid_data"),
+            reply_markup=back("send_message")
+        )
+        await log_audit("broadcast_error", level="ERROR", user_id=admin_id, details=str(e))
     finally:
         broadcast_managers.pop(admin_id, None)
         await state.clear()
+
+
+@router.callback_query(F.data == "broadcast_cancel_draft", HasPermissionFilter(permission=Permission.BROADCAST))
+async def cancel_broadcast_draft_handler(call: CallbackQuery, state: FSMContext):
+    """Admin discarded the preview — nothing was sent."""
+    await state.clear()
+    await call.message.edit_text(
+        localize("broadcast.draft_cancelled"),
+        reply_markup=back("console"),
+    )
 
 
 @router.callback_query(F.data == "cancel_broadcast", HasPermissionFilter(permission=Permission.BROADCAST))

@@ -700,7 +700,7 @@ def create_admin_app(bot: Any = None) -> Starlette:
         app,
         engine=Database().engine,
         authentication_backend=auth_backend,
-        title="Telegram Shop Admin",
+        title=f"{EnvKeys.SHOP_NAME} Admin",
         # Override the (blank) SQLAdmin index page with our help/cheat-sheet.
         templates_dir=os.path.join(os.path.dirname(__file__), "templates"),
     )

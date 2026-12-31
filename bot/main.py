@@ -126,6 +126,17 @@ async def _startup(dp: Dispatcher, bot: Bot, ctx: AppContext, storage) -> None:
     register_all_handlers(dp)
     await register_models()
 
+    # Starter catalog (Robux/Nitro/Premium/game currency at 30% off) on a
+    # fresh database; idempotent and skipped once any category exists.
+    if EnvKeys.SEED_CATALOG == "1":
+        try:
+            from bot.seed import seed_catalog_if_empty
+            seeded = await seed_catalog_if_empty()
+            if seeded:
+                logging.info(f"Starter catalog seeded: {seeded}")
+        except Exception as e:
+            logging.warning(f"Catalog seeding skipped (non-fatal): {e}")
+
     # Security & authentication middleware
     security_middleware = SecurityMiddleware()
     auth_middleware = AuthenticationMiddleware()

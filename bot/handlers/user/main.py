@@ -204,6 +204,7 @@ async def profile_callback_handler(call: CallbackQuery, state: FSMContext):
 
     markup = profile_keyboard(referral, items, cart_count=cart_count)
     text = (
+        f"🛍️ <b>{_esc(EnvKeys.SHOP_NAME)}</b>\n"
         f"{localize('profile.caption', name=_esc(tg_user.first_name or ''), id=user_id)}\n"
         f"{localize('profile.id', id=user_id)}\n"
         f"{localize('profile.balance', amount=balance, currency=EnvKeys.PAY_CURRENCY)}\n"
