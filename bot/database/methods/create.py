@@ -187,16 +187,26 @@ async def create_category(category_name: str) -> None:
     safe_create_task(invalidate_category_cache(category_name))
 
 
-async def create_pending_payment(provider: str, external_id: str, user_id: int, amount: int, currency: str) -> None:
-    """Create pending payment."""
+async def create_pending_payment(provider: str, external_id: str, user_id: int, amount: int, currency: str,
+                                 expires_at=None, crypto_amount=None, crypto_currency: str = None,
+                                 wallet_address: str = None) -> None:
+    """Create pending payment.
+
+    The wallet fields are only set for direct-wallet invoices; hosted
+    invoices (CryptoPay etc.) leave them null.
+    """
     async with Database().session() as s:
         s.add(Payments(
             provider=provider,
             external_id=external_id,
             user_id=user_id,
-            amount=Decimal(amount),
+            amount=Decimal(str(amount)),
             currency=currency,
-            status="pending"
+            status="pending",
+            expires_at=expires_at,
+            crypto_amount=Decimal(str(crypto_amount)) if crypto_amount is not None else None,
+            crypto_currency=crypto_currency,
+            wallet_address=wallet_address,
         ))
 
 

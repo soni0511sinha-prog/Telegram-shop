@@ -20,9 +20,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.check_subscription": "🔄 Проверить подписку",
         "btn.pay": "💳 Оплатить",
         "btn.check_payment": "🔄 Проверить оплату",
-        "btn.pay.crypto": "💎 CryptoPay",
+        "btn.pay.crypto": "💎 CryptoPay — авто, 10 мин",
         "btn.pay.stars": "⭐ Telegram Stars",
         "btn.pay.tg": "💸 Telegram Payments",
+        "btn.pay.wallet": "👛 Кошелёк (адрес) — 10 мин",
+        "btn.topup_custom": "✏️ Своя сумма",
+        "btn.admin_contacts": "📩 Написать админу",
+        "btn.my_invoices": "🧾 Мои чеки",
 
         # === Admin Buttons (user management shortcuts) ===
         "btn.admin.view_profile": "👁 Посмотреть профиль",
@@ -34,7 +38,15 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.admin.unblock": "✅ Разблокировать",
 
         # === Titles / Generic Texts ===
-        "menu.title": "⛩️ Основное меню",
+        "menu.title": (
+            "🛍️ <b>{shop}</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "🎮 Robux • 💎 Free Fire • 🎯 BGMI UC\n"
+            "⭐ Telegram Premium • 💎 Discord Nitro\n"
+            "🔥 Скидки до <b>30%</b> на всё!\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "👇 Выберите действие:"
+        ),
         "profile.caption": "👤 <b>Профиль</b> — <a href='tg://user?id={id}'>{name}</a>",
         "rules.not_set": "❌ Правила не были добавлены",
 
@@ -334,10 +346,45 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "payments.invoice_not_found": "❌ Счёт не найден. Начните заново.",
         "payments.not_paid_yet": "⌛️ Платёж ещё не оплачен.",
         "payments.expired": "❌ Срок действия счёта истёк.",
+        "wallet.invoice": (
+            "👛 <b>Оплата на адрес кошелька</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "🌐 Сеть: <b>{coin}</b>\n"
+            "📬 Адрес (нажмите, чтобы скопировать):\n<code>{address}</code>\n"
+            "💵 Точная сумма: <code>{crypto_amount} {coin}</code>\n"
+            "🎁 Зачислим: <b>{amount} {currency}</b>\n"
+            "⌛️ Счёт действует <b>{minutes} мин</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "1️⃣ Отправьте <b>точно эту сумму</b> на этот адрес (сеть {coin})\n"
+            "2️⃣ Нажмите «{button}» ниже — проверим автоматически\n"
+            "⚠️ Неверная сумма или другая сеть = платёж не зачтётся!"
+        ),
+        "wallet.not_confirmed_yet": "⏳ Платёж ещё не виден в сети. Подождите минуту и нажмите «Проверить» снова.",
+        "wallet.expired": "⌛️ Время пополнения истекло (10 мин). Начните заново — отправленные после истечения деньги не зачисляются автоматически.",
+        "wallet.no_requests": "❌ Платёж не найден. Проверьте сеть и точную сумму.",
+        "wallet.unavailable": "❌ Этот способ сейчас недоступен.",
+        "admin_notify.title": "🛍️ <b>Новая продажа в {shop}!</b>",
+        "admin_notify.buyer": "👤 Покупатель: <a href='tg://user?id={id}'>{name}</a>{username} (<code>{id}</code>)",
+        "admin_notify.item": "📦 {name} ×{qty} — {price} {currency} · заказ <code>{order}</code>",
+        "admin_notify.total": "💰 Итого: {total} {currency}",
+        "admin_notify.manual_delivery": "🎮 Ручная доставка: попросите покупателя прислать игровой UID / Character ID / номер телефона.",
+        "purchase.admins_header": "📩 <b>Вопросы или нужно отправить UID? Напишите админу:</b>",
+        "admin_contacts.title": "📩 <b>Админы {shop}</b>\nНажмите на имя, чтобы написать:",
+        "invoices.title": "🧾 <b>Ваши чеки</b>\nНажмите на чек, чтобы скачать PDF снова:",
+        "invoices.empty": "🧾 <b>Чеков пока нет</b>\nPDF-чек автоматически создаётся после каждой покупки.",
+        "invoices.caption": "🧾 Чек {number} · Итого {total}\nВаш платёжный документ — сохраните его.",
+        "invoices.sent": "Чек отправлен 📄",
+        "invoices.not_found": "Чек не найден.",
+        "broadcast.preview": "👀 <b>Предпросмотр рассылки</b> — уйдёт {count} пользовател(ям):\n\n{preview}\n\nОтправить?",
+        "broadcast.btn.confirm_send": "✅ Отправить всем",
+        "broadcast.btn.cancel_draft": "✖ Отменить",
+        "broadcast.draft_cancelled": "✅ Черновик рассылки отменён.",
         "payments.invoice.summary": (
-            "💵 Сумма пополнения: {amount} {currency}.\n"
-            "⌛️ У вас есть {minutes} минут на оплату.\n"
-            "<b>❗️ После оплаты нажмите кнопку «{button}»</b>"
+            "💵 <b>Пополнение:</b> {amount} {currency}\n"
+            "⌛️ Счёт действует <b>{minutes} мин</b> — оплатите вовремя!\n\n"
+            "1️⃣ Нажмите «{button}» ниже и оплатите\n"
+            "2️⃣ Вернитесь сюда и нажмите «{button}» ещё раз\n"
+            "✅ Баланс зачислится <b>автоматически</b>"
         ),
         "payments.unable_determine_amount": "❌ Не удалось определить сумму оплаты.",
         "payments.topped_simple": "✅ Баланс пополнен на {amount} {currency}",
@@ -354,18 +401,18 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "payments.processing_error": "Ошибка при обработке платежа. Попробуйте позже.",
 
         # === Shop Browsing (Categories / Goods / Item Page) ===
-        "shop.categories.title": "🏪 Категории магазина",
+        "shop.categories.title": "🛍️ <b>{shop}</b>\n🔥 Лаунч-скидки до <b>30%</b> — выберите категорию:",
         "shop.goods.choose": "🏪 Выберите нужный товар",
         "shop.search.prompt": "🔍 Введите название товара или ключевое слово:",
         "shop.search.too_short": "Запрос должен быть от 2 до 64 символов. Попробуйте ещё раз:",
         "shop.search.results": "🔍 Результаты по запросу «{query}» — найдено: {count}",
         "shop.search.empty": "🔍 По запросу «{query}» ничего не найдено.",
         "shop.item.not_found": "Товар не найден",
-        "shop.item.title": "🏪 Товар {name}",
-        "shop.item.description": "Описание: {description}",
+        "shop.item.title": "🛍️ <b>{name}</b>",
+        "shop.item.description": "{description}",
         "shop.item.price": "Цена — {amount} {currency}",
-        "shop.item.quantity_unlimited": "Количество — неограниченно",
-        "shop.item.quantity_left": "Количество — {count} шт.",
+        "shop.item.quantity_unlimited": "📦 Наличие: <b>всегда в наличии</b> ⚡",
+        "shop.item.quantity_left": "📦 В наличии: <b>{count}</b> шт.",
         "shop.insufficient_funds": "❌ Недостаточно средств",
         "shop.out_of_stock": "❌ Товара нет в наличии",
         "shop.purchase.success": "✅ Товар куплен. <b>Баланс</b>: <i>{balance}</i> {currency}\n\n{value}",
@@ -557,9 +604,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.check_subscription": "🔄 Check subscription",
         "btn.check_payment": "🔄 Check payment",
         "btn.pay": "💳 Pay",
-        "btn.pay.crypto": "💎 CryptoPay",
+        "btn.pay.crypto": "💎 CryptoPay — auto, 10 min",
         "btn.pay.stars": "⭐ Telegram Stars",
         "btn.pay.tg": "💸 Telegram Payments",
+        "btn.pay.wallet": "👛 Crypto wallet (address) — 10 min",
+        "btn.topup_custom": "✏️ Custom amount",
+        "btn.admin_contacts": "📩 Contact admins",
+        "btn.my_invoices": "🧾 My Invoices",
 
         # === Admin Buttons (user management shortcuts) ===
         "btn.admin.view_profile": "👁 View profile",
@@ -571,7 +622,15 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.admin.unblock": "✅ Unblock",
 
         # === Titles / Generic Texts ===
-        "menu.title": "⛩️ Main menu",
+        "menu.title": (
+            "🛍️ <b>{shop}</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "🎮 Robux • 💎 Free Fire • 🎯 BGMI UC\n"
+            "⭐ Telegram Premium • 💎 Discord Nitro\n"
+            "🔥 Up to <b>30% OFF</b> everything!\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "👇 Pick an action:"
+        ),
         "profile.caption": "👤 <b>Profile</b> — <a href='tg://user?id={id}'>{name}</a>",
         "rules.not_set": "❌ Rules have not been added",
 
@@ -871,10 +930,45 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "payments.invoice_not_found": "❌ Invoice not found. Please start again.",
         "payments.not_paid_yet": "⌛️ Payment is not completed yet.",
         "payments.expired": "❌ Invoice has expired.",
+        "wallet.invoice": (
+            "👛 <b>Pay to wallet address</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "🌐 Network: <b>{coin}</b>\n"
+            "📬 Address (tap to copy):\n<code>{address}</code>\n"
+            "💵 Exact amount: <code>{crypto_amount} {coin}</code>\n"
+            "🎁 You get: <b>{amount} {currency}</b>\n"
+            "⌛️ This address/amount expires in <b>{minutes} min</b>\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "1️⃣ Send <b>exactly this amount</b> to this address ({coin} network)\n"
+            "2️⃣ Tap «{button}» below — we check automatically\n"
+            "⚠️ Wrong amount or wrong network = payment not credited!"
+        ),
+        "wallet.not_confirmed_yet": "⏳ Not seen on the network yet. Wait a minute and tap Check again.",
+        "wallet.expired": "⌛️ Top-up time expired (10 min). Start again — money sent after expiry is not auto-credited.",
+        "wallet.no_requests": "❌ No matching payment found. Check the network and exact amount.",
+        "wallet.unavailable": "❌ This method is unavailable right now.",
+        "admin_notify.title": "🛍️ <b>New sale at {shop}!</b>",
+        "admin_notify.buyer": "👤 Buyer: <a href='tg://user?id={id}'>{name}</a>{username} (<code>{id}</code>)",
+        "admin_notify.item": "📦 {name} ×{qty} — {price} {currency} · order <code>{order}</code>",
+        "admin_notify.total": "💰 Total: {total} {currency}",
+        "admin_notify.manual_delivery": "🎮 Manual delivery: ask the buyer to send their game UID / Character ID / mobile number.",
+        "purchase.admins_header": "📩 <b>Questions or need to share your UID? DM an admin:</b>",
+        "admin_contacts.title": "📩 <b>{shop} admins</b>\nTap a name to DM them:",
+        "invoices.title": "🧾 <b>Your invoices</b>\nTap an invoice to download the PDF again:",
+        "invoices.empty": "🧾 <b>No invoices yet</b>\nA PDF invoice is created automatically after every purchase.",
+        "invoices.caption": "🧾 Invoice {number} · Total {total}\nYour payment receipt — keep it safe.",
+        "invoices.sent": "Invoice sent 📄",
+        "invoices.not_found": "Invoice not found.",
+        "broadcast.preview": "👀 <b>Broadcast preview</b> — will go to {count} user(s):\n\n{preview}\n\nSend it?",
+        "broadcast.btn.confirm_send": "✅ Send to everyone",
+        "broadcast.btn.cancel_draft": "✖ Cancel",
+        "broadcast.draft_cancelled": "✅ Broadcast draft cancelled.",
         "payments.invoice.summary": (
-            "💵 Top-up amount: {amount} {currency}.\n"
-            "⌛️ You have {minutes} minutes to pay.\n"
-            "<b>❗️ After paying, press «{button}»</b>"
+            "💵 <b>Top-up:</b> {amount} {currency}\n"
+            "⌛️ This invoice lives for <b>{minutes} min</b> — pay in time!\n\n"
+            "1️⃣ Tap the pay button below and pay\n"
+            "2️⃣ Come back and tap «{button}» again\n"
+            "✅ Your balance is credited <b>automatically</b>"
         ),
         "payments.unable_determine_amount": "❌ Failed to determine the paid amount.",
         "payments.topped_simple": "✅ Balance topped up by {amount} {currency}",
@@ -891,18 +985,18 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "payments.processing_error": "Payment processing error. Please try again later.",
 
         # === Shop Browsing (Categories / Goods / Item Page) ===
-        "shop.categories.title": "🏪 Shop categories",
+        "shop.categories.title": "🛍️ <b>{shop}</b>\n🔥 Launch deals up to <b>30% OFF</b> — pick a category:",
         "shop.search.prompt": "🔍 Enter a product name or keyword:",
         "shop.search.too_short": "The query must be 2 to 64 characters. Try again:",
         "shop.search.results": "🔍 Results for “{query}” — found: {count}",
         "shop.search.empty": "🔍 Nothing found for “{query}”.",
         "shop.goods.choose": "🏪 Choose a product",
         "shop.item.not_found": "Item not found",
-        "shop.item.title": "🏪 Item {name}",
-        "shop.item.description": "Description: {description}",
+        "shop.item.title": "🛍️ <b>{name}</b>",
+        "shop.item.description": "{description}",
         "shop.item.price": "Price — {amount} {currency}",
-        "shop.item.quantity_unlimited": "Quantity — unlimited",
-        "shop.item.quantity_left": "Quantity — {count} pcs",
+        "shop.item.quantity_unlimited": "📦 Stock: <b>always available</b> ⚡",
+        "shop.item.quantity_left": "📦 In stock: <b>{count}</b> pcs.",
         "shop.insufficient_funds": "❌ Insufficient funds",
         "shop.out_of_stock": "❌ Item is out of stock",
         "shop.purchase.success": "✅ Item purchased. <b>Balance</b>: <i>{balance}</i> {currency}\n\n{value}",

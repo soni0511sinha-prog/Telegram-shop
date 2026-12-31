@@ -6,6 +6,7 @@ from bot.handlers.admin import broadcast as broadcast_mod
 from bot.handlers.admin.broadcast import (
     broadcast_managers, _cancel_keyboard,
     send_message_callback_handler, broadcast_messages, cancel_broadcast_handler,
+    confirm_broadcast_handler, cancel_broadcast_draft_handler,
 )
 from bot.states import BroadcastFSM
 
@@ -17,6 +18,14 @@ def clean_manager_registry():
     yield
     broadcast_managers.clear()
 
+
+
+
+async def _confirm(fsm_context, make_callback_query, user_id=900900):
+    """Tap 'Confirm' on the preview stored in this FSM."""
+    call = make_callback_query(data="broadcast_confirm", user_id=user_id)
+    await confirm_broadcast_handler(call, fsm_context)
+    return call
 
 @pytest.fixture
 def sending_message(make_message):
@@ -50,28 +59,36 @@ class TestBroadcastPrompt:
 
 class TestBroadcastSend:
 
-    async def test_message_reaches_every_user(self, sending_message, fsm_context, user_factory):
+    async def test_preview_then_confirm_reaches_every_user(self, sending_message, fsm_context,
+                                                           user_factory, make_callback_query):
         for tid in (910001, 910002, 910003):
             await user_factory(telegram_id=tid)
 
         msg, progress = sending_message("Hello everyone")
         await broadcast_messages(msg, fsm_context)
 
+        # Preview stage: nothing sent to users yet, draft is held in FSM.
+        msg.bot.send_message.assert_not_awaited()
+        assert await fsm_context.get_state() == BroadcastFSM.waiting_confirm
+
+        await _confirm(fsm_context, make_callback_query, user_id=msg.from_user.id)
+
         recipients = {c.kwargs["chat_id"] for c in msg.bot.send_message.await_args_list}
         assert recipients == {910001, 910002, 910003}
-        # The admin's own message is removed and replaced by a progress card.
+        # The admin's own message is removed; the preview was shown.
         msg.delete.assert_awaited_once()
-        progress.edit_text.assert_awaited()
+        msg.answer.assert_awaited_once()
         # The registry is released so the next broadcast can start.
         assert broadcast_managers == {}
         assert await fsm_context.get_state() is None
 
     async def test_html_is_sanitized_before_sending(self, sending_message, fsm_context,
-                                                    user_factory):
+                                                    user_factory, make_callback_query):
         await user_factory(telegram_id=910010)
 
         msg, _ = sending_message("<b>bold</b> <script>alert(1)</script>")
         await broadcast_messages(msg, fsm_context)
+        await _confirm(fsm_context, make_callback_query, user_id=msg.from_user.id)
 
         sent_text = msg.bot.send_message.await_args.kwargs["text"]
         assert "<script>" not in sent_text
@@ -111,32 +128,57 @@ class TestBroadcastSend:
         assert admin_id in broadcast_managers
 
     async def test_two_admins_do_not_share_a_slot(self, sending_message, fsm_context,
-                                                  user_factory):
+                                                  user_factory, make_callback_query):
         await user_factory(telegram_id=910050)
         broadcast_managers[111] = None  # another admin is busy
 
         msg, _ = sending_message("Hello", user_id=222)
         await broadcast_messages(msg, fsm_context)
+        await _confirm(fsm_context, make_callback_query, user_id=222)
 
         msg.bot.send_message.assert_awaited()
         assert 222 not in broadcast_managers   # released after finishing
         assert 111 in broadcast_managers       # the other admin is untouched
 
     async def test_a_failing_progress_edit_does_not_abort_the_send(self, sending_message,
-                                                                   fsm_context, user_factory):
+                                                                   fsm_context, user_factory,
+                                                                   make_callback_query):
         from aiogram.exceptions import TelegramBadRequest
 
         for tid in (910060, 910061):
             await user_factory(telegram_id=tid)
 
-        msg, progress = sending_message("Hello")
-        progress.edit_text = AsyncMock(
-            side_effect=TelegramBadRequest(method=MagicMock(), message="not modified")
-        )
-
+        msg, _ = sending_message("Hello")
         await broadcast_messages(msg, fsm_context)
 
+        call = make_callback_query(data="broadcast_confirm", user_id=msg.from_user.id)
+        call.message.edit_text = AsyncMock(
+            side_effect=TelegramBadRequest(method=MagicMock(), message="not modified")
+        )
+        await confirm_broadcast_handler(call, fsm_context)
+
         assert msg.bot.send_message.await_count == 2
+        assert broadcast_managers == {}
+
+    async def test_cancelling_the_draft_sends_nothing(self, sending_message, fsm_context,
+                                                      user_factory, make_callback_query):
+        await user_factory(telegram_id=910080)
+
+        msg, _ = sending_message("Hello")
+        await broadcast_messages(msg, fsm_context)
+        assert await fsm_context.get_state() == BroadcastFSM.waiting_confirm
+
+        call = make_callback_query(data="broadcast_cancel_draft", user_id=msg.from_user.id)
+        await cancel_broadcast_draft_handler(call, fsm_context)
+
+        msg.bot.send_message.assert_not_awaited()
+        assert await fsm_context.get_state() is None
+
+    async def test_confirm_without_a_draft_warns(self, fsm_context, make_callback_query):
+        call = make_callback_query(data="broadcast_confirm", user_id=900930)
+        await confirm_broadcast_handler(call, fsm_context)
+
+        call.answer.assert_awaited()
         assert broadcast_managers == {}
 
     async def test_an_unexpected_failure_still_releases_the_slot(self, sending_message,

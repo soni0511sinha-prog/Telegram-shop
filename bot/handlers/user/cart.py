@@ -15,6 +15,9 @@ from bot.keyboards.inline import back, simple_buttons, cart_keyboard
 from bot.database.methods.pricing import apply_promo_discount
 from bot.misc import EnvKeys
 from bot.i18n import localize, esc
+from bot.database.methods.cache_utils import safe_create_task
+from bot.misc.services.admin_notify import notify_admins_about_purchase, admin_contacts_block
+from bot.misc.services.invoice import record_and_send_invoice
 
 router = Router()
 
@@ -355,6 +358,8 @@ async def cart_checkout_confirm_handler(call: CallbackQuery, state: FSMContext):
         cart_receipt_total=str(total),
     )
 
+    admins_block = await admin_contacts_block(call.bot, exclude_id=user_id)
+
     await call.message.edit_text(
         localize(
             "cart.checkout_receipt",
@@ -364,10 +369,52 @@ async def cart_checkout_confirm_handler(call: CallbackQuery, state: FSMContext):
             username=username,
             user_id=user_id,
             datetime=dt,
-        ),
+        ) + admins_block,
         parse_mode="HTML",
         reply_markup=_receipt_keyboard(results),
     )
+
+    # Automatic invoice: store the receipt and DM the buyer its PDF.
+    # Never raises, so it cannot fail a checkout that already succeeded.
+    invoice_lines: dict[tuple, dict] = {}
+    for r in results:
+        line = invoice_lines.setdefault(
+            (r['item_name'], str(r['price'])),
+            {"name": r['item_name'], "price": r['price'], "quantity": 0,
+             "values": [], "unique_ids": []},
+        )
+        line["quantity"] += 1
+        if r.get('value') is not None:
+            line["values"].append(r['value'])
+        if r.get('unique_id') is not None:
+            line["unique_ids"].append(r['unique_id'])
+    await record_and_send_invoice(
+        call.bot,
+        user_id=user_id,
+        buyer_name=call.from_user.first_name or "",
+        buyer_username=call.from_user.username,
+        items=list(invoice_lines.values()),
+        total=total,
+        currency=EnvKeys.PAY_CURRENCY,
+        payment_method="balance",
+    )
+
+    # DM every admin about the sale (aggregated per item; no secrets inside).
+    aggregated: dict[str, dict] = {}
+    for r in results:
+        entry = aggregated.setdefault(r['item_name'], {
+            "name": r['item_name'], "price": Decimal(0), "quantity": 0, "unique_id": r.get('unique_id'),
+        })
+        entry["price"] += Decimal(str(r['price']))
+        entry["quantity"] += 1
+    safe_create_task(notify_admins_about_purchase(
+        call.bot,
+        buyer_id=user_id,
+        buyer_name=call.from_user.first_name or "",
+        buyer_username=call.from_user.username,
+        items=list(aggregated.values()),
+        total=total,
+    ))
 
     from bot.database.methods.audit import log_audit_bg
     log_audit_bg(

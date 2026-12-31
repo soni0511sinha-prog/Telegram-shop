@@ -135,7 +135,7 @@ async def db_cleanup(setup_test_database):
         ReferralEarnings, BoughtGoods, Operations, Payments,
         ItemValues, Goods, Categories, User, Role,
         Reviews, CartItems, PromoCodeUsages, PromoCodes,
-        StockSubscriptions,
+        StockSubscriptions, Invoice,
     )
 
     db = Database()
@@ -150,6 +150,7 @@ async def db_cleanup(setup_test_database):
         await s.execute(delete(BoughtGoods))
         await s.execute(delete(Operations))
         await s.execute(delete(Payments))
+        await s.execute(delete(Invoice))
         await s.execute(delete(ItemValues))
         await s.execute(delete(Goods))
         await s.execute(delete(Categories))

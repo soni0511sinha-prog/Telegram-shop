@@ -1,5 +1,7 @@
 import hashlib
 import json
+import secrets
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 
 from aiogram import Router, F
@@ -8,7 +10,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 from bot.database.methods import get_user_referral, buy_item_transaction, process_payment_with_referral, create_pending_payment
-from bot.keyboards import back, payment_menu, close, get_payment_choice
+from bot.keyboards import back, payment_menu, close, get_payment_choice, topup_amount_keyboard
 from bot.logger_mesh import logger
 from bot.database.methods.audit import log_audit
 from bot.database.methods.cache_utils import safe_create_task
@@ -16,6 +18,9 @@ from bot.misc import EnvKeys, ItemPurchaseRequest, validate_telegram_id, validat
 from bot.handlers.other import _any_payment_method_enabled, is_safe_item_name, caller_name
 from bot.misc.metrics import get_metrics
 from bot.misc.services import CryptoPayAPI, CryptoPayAPIError, send_stars_invoice, send_fiat_invoice
+from bot.misc.services.wallet import configured_coins, quote_crypto_amount, format_crypto, find_incoming_payment
+from bot.misc.services.admin_notify import notify_admins_about_purchase, admin_contacts_block
+from bot.misc.services.invoice import record_and_send_invoice
 from bot.misc.services.payment import _minor_units_for, payload_amount
 from bot.filters import ValidAmountFilter
 from bot.i18n import localize, esc
@@ -44,18 +49,67 @@ async def _notify_referrer_bonus(bot, user_id: int, amount: Decimal | int, payer
         logger.error(f"Failed to send referral notification to user {referral_id}: {e}")
 
 
+def _quick_amounts() -> list[int]:
+    """Preset top-up amounts inside the configured min/max window."""
+    presets = [50, 100, 200, 500, 1000, 2000]
+    try:
+        lo, hi = int(EnvKeys.MIN_AMOUNT), int(EnvKeys.MAX_AMOUNT)
+    except (TypeError, ValueError):
+        return presets
+    return [a for a in presets if lo <= a <= hi] or presets
+
+
+def _payment_choice_markup():
+    return get_payment_choice(wallet_coins=list(configured_coins().keys()))
+
+
 @router.callback_query(F.data == "replenish_balance")
 async def replenish_balance_callback_handler(call: CallbackQuery, state: FSMContext):
-    """Ask user for the amount if at least one payment method is enabled."""
+    """Offer quick amounts if at least one payment method is enabled."""
     if not _any_payment_method_enabled():
         await call.answer(localize("payments.not_configured"), show_alert=True)
         return
 
     await call.message.edit_text(
         localize("payments.replenish_prompt", currency=EnvKeys.PAY_CURRENCY),
-        reply_markup=back('profile')
+        reply_markup=topup_amount_keyboard(_quick_amounts(), EnvKeys.PAY_CURRENCY)
     )
     await state.set_state(BalanceStates.waiting_amount)
+
+
+@router.callback_query(F.data == "topup_custom")
+async def topup_custom_amount(call: CallbackQuery, state: FSMContext):
+    """Custom amount entry (still in waiting_amount state)."""
+    await call.message.edit_text(
+        localize("payments.replenish_prompt", currency=EnvKeys.PAY_CURRENCY),
+        reply_markup=back('replenish_balance')
+    )
+    await state.set_state(BalanceStates.waiting_amount)
+
+
+@router.callback_query(F.data.startswith("topup:"))
+async def topup_quick_amount(call: CallbackQuery, state: FSMContext):
+    """A preset amount was tapped — straight to payment-method choice."""
+    try:
+        amount = int(call.data.split(":", 1)[1])
+        validated = validate_money_amount(
+            str(amount),
+            min_amount=Decimal(EnvKeys.MIN_AMOUNT),
+            max_amount=Decimal(EnvKeys.MAX_AMOUNT),
+        )
+    except (ValueError, IndexError):
+        await call.answer(localize("payments.replenish_invalid",
+                                   min_amount=EnvKeys.MIN_AMOUNT,
+                                   max_amount=EnvKeys.MAX_AMOUNT,
+                                   currency=EnvKeys.PAY_CURRENCY), show_alert=True)
+        return
+
+    await state.update_data(amount=int(validated))
+    await call.message.edit_text(
+        localize("payments.method_choose"),
+        reply_markup=_payment_choice_markup(),
+    )
+    await state.set_state(BalanceStates.waiting_payment)
 
 
 @router.message(BalanceStates.waiting_amount, ValidAmountFilter())
@@ -73,7 +127,7 @@ async def replenish_balance_amount(message: Message, state: FSMContext):
 
         await message.answer(
             localize("payments.method_choose"),
-            reply_markup=get_payment_choice()
+            reply_markup=_payment_choice_markup()
         )
         await state.set_state(BalanceStates.waiting_payment)
 
@@ -103,7 +157,7 @@ async def invalid_amount(message: Message, state: FSMContext):
 
 @router.callback_query(
     BalanceStates.waiting_payment,
-    F.data.in_(["pay_cryptopay", "pay_stars", "pay_fiat"])
+    F.data.in_(["pay_cryptopay", "pay_stars", "pay_fiat"]) | F.data.startswith("pay_wallet:")
 )
 async def process_replenish_balance(call: CallbackQuery, state: FSMContext):
     """Create an invoice for the chosen payment method."""
@@ -114,6 +168,65 @@ async def process_replenish_balance(call: CallbackQuery, state: FSMContext):
         await call.answer(localize("payments.session_expired"), show_alert=True)
         await call.message.edit_text(localize("menu.title"), reply_markup=back('back_to_menu'))
         await state.clear()
+        return
+
+    # --- Direct wallet payment: show OUR address + exact amount, 10 min ---
+    if call.data.startswith("pay_wallet:"):
+        coin = call.data.split(":", 1)[1].upper()
+        wallet_coin = configured_coins().get(coin)
+        if wallet_coin is None:
+            await call.answer(localize("wallet.unavailable"), show_alert=True)
+            return
+        try:
+            crypto_amount = quote_crypto_amount(amount, wallet_coin)
+        except (ValueError, ArithmeticError):
+            await call.answer(localize("wallet.unavailable"), show_alert=True)
+            return
+
+        try:
+            ttl_seconds = int(EnvKeys.WALLET_PAYMENT_TIME)
+        except (TypeError, ValueError):
+            ttl_seconds = 600
+        if ttl_seconds <= 0:
+            ttl_seconds = 600
+
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(seconds=ttl_seconds)
+        external_id = f"wallet-{coin.lower()}-{secrets.token_hex(6)}"
+        provider = f"wallet_{coin.lower()}"
+
+        await create_pending_payment(
+            provider=provider,
+            external_id=external_id,
+            user_id=call.from_user.id,
+            amount=int(amount),
+            currency=EnvKeys.PAY_CURRENCY,
+            expires_at=expires_at,
+            crypto_amount=crypto_amount,
+            crypto_currency=coin,
+            wallet_address=wallet_coin.address,
+        )
+        await state.update_data(
+            payment_type="wallet",
+            wallet_external_id=external_id,
+            wallet_coin=coin,
+            wallet_address=wallet_coin.address,
+            wallet_crypto_amount=str(crypto_amount),
+            wallet_expires_at=expires_at.isoformat(),
+            wallet_since_ts=now.timestamp(),
+            amount=int(amount),
+        )
+        await call.message.edit_text(
+            localize("wallet.invoice",
+                     coin=coin,
+                     address=wallet_coin.address,
+                     crypto_amount=format_crypto(crypto_amount, coin),
+                     amount=int(amount),
+                     currency=EnvKeys.PAY_CURRENCY,
+                     minutes=max(1, ttl_seconds // 60),
+                     button=localize("btn.check_payment")),
+            reply_markup=payment_menu(None),
+        )
         return
 
     # Map callback data to provider
@@ -231,6 +344,84 @@ async def checking_payment(call: CallbackQuery, state: FSMContext):
 
     if not payment_type:
         await call.answer(localize("payments.no_active_invoice"), show_alert=True)
+        return
+
+    if payment_type == "wallet":
+        coin = (data.get("wallet_coin") or "").upper()
+        external_id = data.get("wallet_external_id")
+        if not coin or not external_id:
+            await call.answer(localize("payments.invoice_not_found"), show_alert=True)
+            await state.clear()
+            return
+
+        expires_at = None
+        raw_expiry = data.get("wallet_expires_at")
+        if raw_expiry:
+            try:
+                expires_at = datetime.fromisoformat(str(raw_expiry))
+                if expires_at.tzinfo is None:
+                    expires_at = expires_at.replace(tzinfo=timezone.utc)
+            except ValueError:
+                expires_at = None
+        if expires_at is not None and datetime.now(timezone.utc) > expires_at:
+            await call.answer(localize("wallet.expired"), show_alert=True)
+            await state.clear()
+            return
+
+        try:
+            expected = Decimal(str(data.get("wallet_crypto_amount")))
+            fiat_amount = Decimal(str(data.get("amount") or "0"))
+        except Exception:
+            await call.answer(localize("payments.unable_determine_amount"), show_alert=True)
+            return
+        if expected <= 0 or fiat_amount <= 0:
+            await call.answer(localize("payments.unable_determine_amount"), show_alert=True)
+            return
+
+        tx_id = await find_incoming_payment(
+            coin,
+            data.get("wallet_address") or "",
+            expected,
+            since_ts=data.get("wallet_since_ts"),
+        )
+        if not tx_id:
+            await call.answer(localize("wallet.not_confirmed_yet"))
+            return
+
+        provider = f"wallet_{coin.lower()}"
+        success, error_msg = await process_payment_with_referral(
+            user_id=user_id,
+            amount=fiat_amount,
+            provider=provider,
+            external_id=external_id,
+            referral_percent=EnvKeys.REFERRAL_PERCENT,
+        )
+        if not success:
+            if error_msg == "already_processed":
+                await call.answer(localize("payments.already_processed"), show_alert=True)
+            else:
+                await call.answer(localize("errors.general_error", e=error_msg), show_alert=True)
+            return
+
+        metrics = get_metrics()
+        if metrics:
+            metrics.track_event("payment", user_id, {"amount": fiat_amount, "provider": provider})
+
+        await _notify_referrer_bonus(call.bot, user_id, fiat_amount, call.from_user.first_name, call.from_user.id)
+
+        await call.message.edit_text(
+            localize("payments.topped_simple",
+                     amount=fiat_amount,
+                     currency=EnvKeys.PAY_CURRENCY),
+            reply_markup=back('profile'),
+        )
+        await state.clear()
+        safe_create_task(log_audit(
+            "balance_replenish",
+            user_id=user_id,
+            resource_type="Payment",
+            details=f"name={caller_name(call)}, amount={fiat_amount} {EnvKeys.PAY_CURRENCY}, provider={provider}",
+        ))
         return
 
     if payment_type == "cryptopay":
@@ -517,6 +708,8 @@ async def buy_item_callback_handler(call: CallbackQuery, state: FSMContext):
             (localize("btn.back"), "back_to_item"),
         ]
 
+        admins_block = await admin_contacts_block(call.bot, exclude_id=user_id)
+
         await call.message.edit_text(
             localize(
                 'shop.purchase.receipt',
@@ -528,10 +721,44 @@ async def buy_item_callback_handler(call: CallbackQuery, state: FSMContext):
                 user_id=call.from_user.id,
                 value=safe_value,
                 currency=EnvKeys.PAY_CURRENCY,
-            ),
+            ) + admins_block,
             parse_mode='HTML',
             reply_markup=simple_buttons(buttons),
         )
+
+        # Automatic invoice: store the receipt and DM the buyer its PDF.
+        # Never raises, so it cannot fail a purchase that already succeeded.
+        await record_and_send_invoice(
+            call.bot,
+            user_id=user_id,
+            buyer_name=call.from_user.first_name or "",
+            buyer_username=call.from_user.username,
+            items=[{
+                "name": purchase_data['item_name'],
+                "price": purchase_data['price'],
+                "quantity": 1,
+                "values": [purchase_data['value']],
+                "unique_ids": [purchase_data['unique_id']],
+            }],
+            total=purchase_data['price'],
+            currency=EnvKeys.PAY_CURRENCY,
+            payment_method="balance",
+        )
+
+        # DM every admin about the sale (buyer/site admins excluded inside).
+        safe_create_task(notify_admins_about_purchase(
+            call.bot,
+            buyer_id=user_id,
+            buyer_name=call.from_user.first_name or "",
+            buyer_username=call.from_user.username,
+            items=[{
+                "name": purchase_data['item_name'],
+                "price": purchase_data['price'],
+                "unique_id": purchase_data['unique_id'],
+                "quantity": 1,
+            }],
+            total=purchase_data['price'],
+        ))
 
         safe_create_task(log_audit(
             "purchase",

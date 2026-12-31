@@ -32,6 +32,14 @@ def localize(key: str, /, **kwargs: Any) -> str:
     if text is None:
         text = key
 
+    # Every branded string may use {shop}; callers should not have to pass
+    # the shop name everywhere (and a missing name must never break a menu).
+    if "shop" not in kwargs:
+        try:
+            kwargs["shop"] = EnvKeys.SHOP_NAME
+        except Exception:  # misconfigured env in tests/tools — use the default brand
+            kwargs["shop"] = "LootBazaar"
+
     if kwargs:
         try:
             text = text.format(**kwargs)

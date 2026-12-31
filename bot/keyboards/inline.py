@@ -12,8 +12,12 @@ def main_menu(role: int, channel: str | None = None, helper: str | None = None) 
     """
     kb = InlineKeyboardBuilder()
     kb.button(text=localize("btn.shop"), callback_data="shop")
-    kb.button(text=localize("btn.rules"), callback_data="rules")
+    kb.button(text=localize("btn.replenish"), callback_data="replenish_balance")
     kb.button(text=localize("btn.profile"), callback_data="profile")
+    kb.button(text=localize("btn.redeem_promo"), callback_data="redeem_promo")
+    kb.button(text=localize("btn.rules"), callback_data="rules")
+    kb.button(text=localize("btn.admin_contacts"), callback_data="admin_contacts")
+    kb.button(text=localize("btn.my_invoices"), callback_data="my_invoices")
     if helper:
         kb.button(text=localize("btn.support"), url=f"tg://user?id={helper}")
     if channel:
@@ -201,31 +205,50 @@ def cart_keyboard(items: list[dict]) -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
-def payment_menu(pay_url: str) -> InlineKeyboardMarkup:
+def payment_menu(pay_url: str | None = None) -> InlineKeyboardMarkup:
     """
-    Buttons under the invoice (CryptoPay, etc.).
+    Buttons under the invoice (CryptoPay, wallet address, etc.).
+
+    ``pay_url=None`` for wallet invoices: the address itself is in the
+    message text (tap-to-copy), there is no hosted pay page.
     """
     kb = InlineKeyboardBuilder()
-    kb.button(text=localize("btn.pay"), url=pay_url)
+    if pay_url:
+        kb.button(text=localize("btn.pay"), url=pay_url)
     kb.button(text=localize("btn.check_payment"), callback_data="check")
     kb.button(text=localize("btn.back"), callback_data="profile")
     kb.adjust(1)
     return kb.as_markup()
 
 
-def get_payment_choice() -> InlineKeyboardMarkup:
+def topup_amount_keyboard(amounts: list[int], currency: str = "") -> InlineKeyboardMarkup:
+    """Quick top-up amounts + a custom-amount entry point."""
+    kb = InlineKeyboardBuilder()
+    for amount in amounts:
+        label = f"💵 {amount} {currency}".strip()
+        kb.button(text=label, callback_data=f"topup:{amount}")
+    kb.button(text=localize("btn.topup_custom"), callback_data="topup_custom")
+    kb.button(text=localize("btn.back"), callback_data="profile")
+    kb.adjust(2)
+    return kb.as_markup()
+
+
+def get_payment_choice(wallet_coins: Iterable[str] | None = None) -> InlineKeyboardMarkup:
     """
-    Select a payment method.
+    Select a payment method. ``wallet_coins`` lists direct-wallet coins
+    (e.g. ["USDT", "TON"]) to offer address payments for.
     """
-    return simple_buttons(
-        [
-            (localize("btn.pay.crypto"), "pay_cryptopay"),
-            (localize("btn.pay.stars"), "pay_stars"),
-            (localize("btn.pay.tg"), "pay_fiat"),
-            (localize("btn.back"), "replenish_balance"),
-        ],
-        per_row=1,
-    )
+    buttons = [
+        (localize("btn.pay.crypto"), "pay_cryptopay"),
+    ]
+    for coin in (wallet_coins or []):
+        buttons.append((f"👛 {coin} (wallet • 10 min)", f"pay_wallet:{coin}"))
+    buttons += [
+        (localize("btn.pay.stars"), "pay_stars"),
+        (localize("btn.pay.tg"), "pay_fiat"),
+        (localize("btn.back"), "replenish_balance"),
+    ]
+    return simple_buttons(buttons, per_row=1)
 
 
 def question_buttons(question: str, back_data: str) -> InlineKeyboardMarkup:

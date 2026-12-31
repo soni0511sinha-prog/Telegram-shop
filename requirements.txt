@@ -26,6 +26,8 @@ cryptography==44.0.3
 
 # Utils
 python-dateutil==2.8.2
+# Invoices (purchase PDF receipts)
+fpdf2==2.9.0
 
 # Testing
 pytest==8.4.2
