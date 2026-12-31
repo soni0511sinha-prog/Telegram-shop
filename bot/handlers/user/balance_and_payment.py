@@ -19,6 +19,7 @@ from bot.handlers.other import _any_payment_method_enabled, is_safe_item_name, c
 from bot.misc.metrics import get_metrics
 from bot.misc.services import CryptoPayAPI, CryptoPayAPIError, send_stars_invoice, send_fiat_invoice
 from bot.misc.services.wallet import configured_coins, quote_crypto_amount, format_crypto, find_incoming_payment
+from bot.misc.services.admin_notify import notify_admins_about_purchase, admin_contacts_block
 from bot.misc.services.payment import _minor_units_for, payload_amount
 from bot.filters import ValidAmountFilter
 from bot.i18n import localize, esc
@@ -706,6 +707,8 @@ async def buy_item_callback_handler(call: CallbackQuery, state: FSMContext):
             (localize("btn.back"), "back_to_item"),
         ]
 
+        admins_block = await admin_contacts_block(call.bot, exclude_id=user_id)
+
         await call.message.edit_text(
             localize(
                 'shop.purchase.receipt',
@@ -717,10 +720,25 @@ async def buy_item_callback_handler(call: CallbackQuery, state: FSMContext):
                 user_id=call.from_user.id,
                 value=safe_value,
                 currency=EnvKeys.PAY_CURRENCY,
-            ),
+            ) + admins_block,
             parse_mode='HTML',
             reply_markup=simple_buttons(buttons),
         )
+
+        # DM every admin about the sale (buyer/site admins excluded inside).
+        safe_create_task(notify_admins_about_purchase(
+            call.bot,
+            buyer_id=user_id,
+            buyer_name=call.from_user.first_name or "",
+            buyer_username=call.from_user.username,
+            items=[{
+                "name": purchase_data['item_name'],
+                "price": purchase_data['price'],
+                "unique_id": purchase_data['unique_id'],
+                "quantity": 1,
+            }],
+            total=purchase_data['price'],
+        ))
 
         safe_create_task(log_audit(
             "purchase",

@@ -25,6 +25,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.pay.tg": "💸 Telegram Payments",
         "btn.pay.wallet": "👛 Кошелёк (адрес) — 10 мин",
         "btn.topup_custom": "✏️ Своя сумма",
+        "btn.admin_contacts": "📩 Написать админу",
 
         # === Admin Buttons (user management shortcuts) ===
         "btn.admin.view_profile": "👁 Посмотреть профиль",
@@ -361,6 +362,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "wallet.expired": "⌛️ Время пополнения истекло (10 мин). Начните заново — отправленные после истечения деньги не зачисляются автоматически.",
         "wallet.no_requests": "❌ Платёж не найден. Проверьте сеть и точную сумму.",
         "wallet.unavailable": "❌ Этот способ сейчас недоступен.",
+        "admin_notify.title": "🛍️ <b>Новая продажа в {shop}!</b>",
+        "admin_notify.buyer": "👤 Покупатель: <a href='tg://user?id={id}'>{name}</a>{username} (<code>{id}</code>)",
+        "admin_notify.item": "📦 {name} ×{qty} — {price} {currency} · заказ <code>{order}</code>",
+        "admin_notify.total": "💰 Итого: {total} {currency}",
+        "admin_notify.manual_delivery": "🎮 Ручная доставка: попросите покупателя прислать игровой UID / Character ID.",
+        "purchase.admins_header": "📩 <b>Вопросы или нужно отправить UID? Напишите админу:</b>",
+        "admin_contacts.title": "📩 <b>Админы {shop}</b>\nНажмите на имя, чтобы написать:",
         "broadcast.preview": "👀 <b>Предпросмотр рассылки</b> — уйдёт {count} пользовател(ям):\n\n{preview}\n\nОтправить?",
         "broadcast.btn.confirm_send": "✅ Отправить всем",
         "broadcast.btn.cancel_draft": "✖ Отменить",
@@ -595,6 +603,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "btn.pay.tg": "💸 Telegram Payments",
         "btn.pay.wallet": "👛 Crypto wallet (address) — 10 min",
         "btn.topup_custom": "✏️ Custom amount",
+        "btn.admin_contacts": "📩 Contact admins",
 
         # === Admin Buttons (user management shortcuts) ===
         "btn.admin.view_profile": "👁 View profile",
@@ -931,6 +940,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "wallet.expired": "⌛️ Top-up time expired (10 min). Start again — money sent after expiry is not auto-credited.",
         "wallet.no_requests": "❌ No matching payment found. Check the network and exact amount.",
         "wallet.unavailable": "❌ This method is unavailable right now.",
+        "admin_notify.title": "🛍️ <b>New sale at {shop}!</b>",
+        "admin_notify.buyer": "👤 Buyer: <a href='tg://user?id={id}'>{name}</a>{username} (<code>{id}</code>)",
+        "admin_notify.item": "📦 {name} ×{qty} — {price} {currency} · order <code>{order}</code>",
+        "admin_notify.total": "💰 Total: {total} {currency}",
+        "admin_notify.manual_delivery": "🎮 Manual delivery: ask the buyer to send their game UID / Character ID.",
+        "purchase.admins_header": "📩 <b>Questions or need to share your UID? DM an admin:</b>",
+        "admin_contacts.title": "📩 <b>{shop} admins</b>\nTap a name to DM them:",
         "broadcast.preview": "👀 <b>Broadcast preview</b> — will go to {count} user(s):\n\n{preview}\n\nSend it?",
         "broadcast.btn.confirm_send": "✅ Send to everyone",
         "broadcast.btn.cancel_draft": "✖ Cancel",

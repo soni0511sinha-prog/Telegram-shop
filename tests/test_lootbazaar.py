@@ -249,3 +249,51 @@ class TestLootBazaarKeyboards:
         assert all(not b.url for row in markup.inline_keyboard for b in row)
         cbs = [b.callback_data for row in markup.inline_keyboard for b in row]
         assert "check" in cbs
+
+
+class TestSeedOGPrices:
+    """MRP must be the official India price; sale must be 30% below it."""
+
+    OG_PRICES = {
+        "🤖 Robux 80": "89",
+        "🤖 Robux 400": "399",
+        "🤖 Robux 800": "799",
+        "🔥 Free Fire Diamonds 100": "89",
+        "🔥 Free Fire Diamonds 310": "269",
+        "🔥 Free Fire Weekly Membership": "169",
+        "🎯 BGMI UC 60": "75",
+        "🎯 BGMI UC 325": "380",
+        "🎯 BGMI UC 660": "750",
+        "⭐ Telegram Premium 3 Months": "957",
+        "⭐ Telegram Premium 12 Months": "2399",
+        "💎 Discord Nitro Basic 1 Month": "289",
+        "💎 Discord Nitro 1 Month": "889",
+        "💎 Discord Nitro 12 Months": "8900",
+    }
+
+    async def test_mrps_are_official_prices_and_sale_is_below(self):
+        await seed_catalog()
+        for name, og_price in self.OG_PRICES.items():
+            info = await get_item_info(name)
+            assert info is not None, name
+            assert Decimal(str(info["price"])) == Decimal(og_price), name
+            final, on_sale, original = effective_price(info)
+            assert on_sale and final < original, name
+            assert final == (original * Decimal("0.7")).quantize(Decimal("0.01")), name
+
+    async def test_no_sale_price_exceeds_official_price(self):
+        await seed_catalog()
+        for name, og_price in self.OG_PRICES.items():
+            final, _on_sale, _orig = effective_price(await get_item_info(name))
+            assert final < Decimal(og_price), name
+
+    async def test_update_prices_fixes_tampered_prices(self):
+        from bot.seed import update_prices
+        await seed_catalog()
+        async with Database().session() as s:
+            from sqlalchemy import update as sa_update
+            await s.execute(sa_update(Goods).where(
+                Goods.name == "🔥 Free Fire Diamonds 100").values(price=Decimal("140")))
+        await update_prices()
+        info = await get_item_info("🔥 Free Fire Diamonds 100")
+        assert Decimal(str(info["price"])) == Decimal("89")

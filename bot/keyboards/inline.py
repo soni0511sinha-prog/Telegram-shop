@@ -16,6 +16,7 @@ def main_menu(role: int, channel: str | None = None, helper: str | None = None) 
     kb.button(text=localize("btn.profile"), callback_data="profile")
     kb.button(text=localize("btn.redeem_promo"), callback_data="redeem_promo")
     kb.button(text=localize("btn.rules"), callback_data="rules")
+    kb.button(text=localize("btn.admin_contacts"), callback_data="admin_contacts")
     if helper:
         kb.button(text=localize("btn.support"), url=f"tg://user?id={helper}")
     if channel:

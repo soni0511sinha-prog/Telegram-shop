@@ -25,12 +25,22 @@ detects automatically.
 
 ## 🎮 Starter catalog (seeded on first boot)
 
-| Category | Items | From (30% off) |
+MRP below is the **original official India price** (checked Dec 2026); you
+pay exactly **30% less** than that. Telegram Premium OG = India App Store
+₹319/mo (₹957/₹1,914) and ₹2,399/yr. Discord OG = India App Store
+₹289 Basic / ₹889 Nitro / ₹8,900 yearly.
+
+| Category | Items (OG price) | You pay (−30%) |
 |---|---|---|
-| 🎮 Game Currency | Robux 80/400/800 · Free Fire Diamonds 100/310 · FF Weekly · BGMI UC 60/325/660 | ₹62 |
-| ⭐ Telegram Premium | 3 / 6 / 12 months — **delivered as an official redeem code / gift link** in-bot | ₹489 |
-| 💎 Discord | Nitro Basic, Nitro 1/3/12 months (gift codes) | ₹104 |
-| 🎁 Gift Codes | Steam Wallet ₹350 · Google Play ₹100/₹500 | ₹70 |
+| 🎮 Game Currency | Robux 80 (₹89) · 400 (₹399) · 800 (₹799) | ₹62 / ₹279 / ₹559 |
+| | Free Fire 💎100 (₹89) · 💎310 (₹269) · Weekly (₹169) | ₹62 / ₹188 / ₹118 |
+| | BGMI UC 60 (₹75) · 325 (₹380) · 660 (₹750) | ₹52 / ₹266 / ₹525 |
+| ⭐ Telegram Premium | 3 mo (₹957) · 6 mo (₹1,914) · 12 mo (₹2,399) — **redeem code/gift link** | ₹670 / ₹1,340 / ₹1,679 |
+| 💎 Discord | Nitro Basic 1M (₹289) · Nitro 1M (₹889) · 3M (₹2,667) · 12M (₹8,900) | ₹202 / ₹622 / ₹1,867 / ₹6,230 |
+| 🎁 Gift Codes | Steam ₹350 · Google Play ₹100/₹500 (face value) | ₹245 / ₹70 / ₹350 |
+
+Already deployed the old seed? Fix prices in place with
+`docker compose exec bot python -m bot.seed --update-prices`.
 
 - Full MRP → sale pricing is data-driven (`sale_percent=30`): end the launch
   sale anytime via Admin → Goods → Manage discount.
@@ -55,6 +65,11 @@ detects automatically.
 3. **Telegram Stars / Telegram Payments** — as upstream.
 
 Buyers pick a quick amount (₹50–₹2000) or type their own, then a method.
+
+On every purchase, **all admins get a DM** (buyer, item, price, order id —
+never the delivered code), and the buyer's receipt + the new
+**📩 Contact admins** menu button list admins by name/@username (tap to DM,
+e.g. to send a Free Fire UID / BGMI Character ID for manual top-ups).
 
 ## 📣 Broadcast (with preview)
 

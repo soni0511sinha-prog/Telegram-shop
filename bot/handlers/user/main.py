@@ -17,6 +17,7 @@ from bot.database.methods.lazy_queries import query_user_operations_history
 from bot.handlers.other import check_sub_channel, _parse_channel_username
 from bot.keyboards import main_menu, back, profile_keyboard, check_sub
 from bot.misc import EnvKeys
+from bot.misc.services.admin_notify import get_admin_contacts, format_admin_contacts
 from bot.misc.metrics import get_metrics
 from bot.i18n import localize
 from bot.logger_mesh import logger
@@ -166,6 +167,22 @@ async def back_to_menu_callback_handler(call: CallbackQuery, state: FSMContext):
 
     markup = main_menu(role=role, channel=channel_username, helper=EnvKeys.HELPER_ID)
     await call.message.edit_text(localize("menu.title"), reply_markup=markup)
+    await state.clear()
+
+
+@router.callback_query(F.data == "admin_contacts")
+async def admin_contacts_callback_handler(call: CallbackQuery, state: FSMContext):
+    """List the shop admins (name + @username, tap to DM) for the buyer."""
+    contacts = await get_admin_contacts(call.bot)
+    listing = format_admin_contacts(contacts, exclude_id=call.from_user.id)
+    text = localize("admin_contacts.title")
+    if listing:
+        text += "\n" + listing
+    try:
+        await call.message.edit_text(text, reply_markup=back("back_to_menu"), parse_mode="HTML")
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            raise
     await state.clear()
 
 
